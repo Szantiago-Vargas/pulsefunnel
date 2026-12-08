@@ -79,18 +79,29 @@ export async function PATCH(
     }
 
     const updated = await db.transaction(async (tx) => {
-      const [campaign] = await tx
-        .update(campaigns)
-        .set({
-          ...(input.name !== undefined ? { name: input.name } : {}),
-          ...(input.slug !== undefined ? { slug: input.slug } : {}),
-          ...(input.status !== undefined ? { status: input.status } : {}),
-        })
-        .where(eq(campaigns.id, id))
-        .returning();
+      const hasCampaignUpdate =
+        input.name !== undefined ||
+        input.slug !== undefined ||
+        input.status !== undefined;
 
-      if (!campaign) {
-        throw new Error("No se pudo actualizar la campaña.");
+      let campaign = existing;
+      if (hasCampaignUpdate) {
+        // Skipping the update for variant-only patches avoids generating an
+        // UPDATE with an empty SET clause, which PostgreSQL rejects.
+        const [updatedCampaign] = await tx
+          .update(campaigns)
+          .set({
+            ...(input.name !== undefined ? { name: input.name } : {}),
+            ...(input.slug !== undefined ? { slug: input.slug } : {}),
+            ...(input.status !== undefined ? { status: input.status } : {}),
+          })
+          .where(eq(campaigns.id, id))
+          .returning();
+
+        if (!updatedCampaign) {
+          throw new Error("No se pudo actualizar la campaña.");
+        }
+        campaign = updatedCampaign;
       }
 
       const variantsToUpsert = normalizePatchVariants(input);
