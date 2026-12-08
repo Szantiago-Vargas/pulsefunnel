@@ -2,6 +2,8 @@ import { asc, count, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { BarChart3, MousePointerClick, TrendingUp, Users } from "lucide-react";
 import { CampaignManager } from "@/components/dashboard/CampaignManager";
+import { DemoSeedButton } from "@/components/dashboard/DemoSeedButton";
+import { ExportButtons } from "@/components/dashboard/ExportButtons";
 import { FunnelChart, type FunnelStep } from "@/components/dashboard/FunnelChart";
 import { SignificanceCard } from "@/components/dashboard/SignificanceCard";
 import { UtmBuilder } from "@/components/dashboard/UtmBuilder";
@@ -189,9 +191,12 @@ export default async function DashboardPage() {
             compara el rendimiento de las variantes A y B.
           </p>
         </div>
-        <Button asChild variant="outline">
-          <Link href="/">Volver al inicio</Link>
-        </Button>
+        <div className="flex flex-wrap items-start gap-3">
+          <DemoSeedButton />
+          <Button asChild variant="outline">
+            <Link href="/">Volver al inicio</Link>
+          </Button>
+        </div>
       </header>
 
       <section
@@ -221,6 +226,14 @@ export default async function DashboardPage() {
         </TabsList>
 
         <TabsContent value="analitica" className="space-y-6">
+          <ExportButtons
+            campaigns={campaignData.map((campaign) => ({
+              id: campaign.id,
+              name: campaign.name,
+              slug: campaign.slug,
+            }))}
+          />
+
           <SignificanceCard
             result={significance}
             visitsA={totalsA.visits}
