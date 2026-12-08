@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BarChart3, MousePointerClick, TrendingUp, Users } from "lucide-react";
 import { CampaignManager } from "@/components/dashboard/CampaignManager";
 import { FunnelChart, type FunnelStep } from "@/components/dashboard/FunnelChart";
+import { SignificanceCard } from "@/components/dashboard/SignificanceCard";
 import { UtmBuilder } from "@/components/dashboard/UtmBuilder";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +25,7 @@ import {
 import { getDb } from "@/db/index";
 import { campaigns, events, variants } from "@/db/schema";
 import { toCampaignData, type VariantKey } from "@/lib/campaigns";
+import { twoProportionZTest } from "@/lib/statistics";
 
 export const dynamic = "force-dynamic";
 
@@ -121,6 +123,31 @@ export default async function DashboardPage() {
   const overallConversion =
     totalVisits > 0 ? (totalLeads / totalVisits) * 100 : 0;
 
+  const totalsByVariant = (["A", "B"] as VariantKey[]).map((variantKey) => {
+    const rows = variantAnalytics.filter(
+      (row) => row.variantKey === variantKey,
+    );
+    return {
+      variantKey,
+      visits: rows.reduce((sum, row) => sum + row.visits, 0),
+      conversions: rows.reduce((sum, row) => sum + row.leads, 0),
+    };
+  });
+  const totalsA = totalsByVariant.find((row) => row.variantKey === "A") ?? {
+    visits: 0,
+    conversions: 0,
+  };
+  const totalsB = totalsByVariant.find((row) => row.variantKey === "B") ?? {
+    visits: 0,
+    conversions: 0,
+  };
+  const significance = twoProportionZTest({
+    visitsA: totalsA.visits,
+    conversionsA: totalsA.conversions,
+    visitsB: totalsB.visits,
+    conversionsB: totalsB.conversions,
+  });
+
   const funnelData: FunnelStep[] = [
     { name: "Visitas", value: totalVisits },
     { name: "Clics en el botón", value: totalClicks },
@@ -194,6 +221,12 @@ export default async function DashboardPage() {
         </TabsList>
 
         <TabsContent value="analitica" className="space-y-6">
+          <SignificanceCard
+            result={significance}
+            visitsA={totalsA.visits}
+            visitsB={totalsB.visits}
+          />
+
           <Card>
             <CardHeader>
               <CardTitle>Embudo de conversión</CardTitle>
