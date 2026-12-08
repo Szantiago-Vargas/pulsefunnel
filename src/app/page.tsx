@@ -123,7 +123,7 @@ export default function HomePage() {
             <Link href="/dashboard">Crear mi primera campaña</Link>
           </Button>
           <Button asChild size="lg" variant="outline">
-            <Link href="/dashboard">Ver el panel de analítica</Link>
+            <Link href="/c/lanzamiento-saas">Ver una página de ejemplo</Link>
           </Button>
         </div>
       </section>
