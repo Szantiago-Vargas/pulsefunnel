@@ -27,11 +27,13 @@ const CardHeader = React.forwardRef<
 ));
 CardHeader.displayName = "CardHeader";
 
+// Titles render as h2 so nested h3 headings (for example per-campaign
+// significance sections) keep a valid heading outline after the page h1.
 const CardTitle = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
+  HTMLHeadingElement,
+  React.HTMLAttributes<HTMLHeadingElement>
 >(({ className, ...props }, ref) => (
-  <div
+  <h2
     ref={ref}
     className={cn("font-semibold leading-none tracking-tight", className)}
     {...props}
