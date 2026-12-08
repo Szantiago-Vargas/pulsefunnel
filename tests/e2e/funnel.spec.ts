@@ -139,7 +139,13 @@ test.describe("complete funnel", () => {
     let expectedCtaText = "";
 
     await test.step("public landing persists the assigned variant across reloads", async () => {
-      await page.goto(landingPath);
+      const landingResponse = await page.goto(landingPath);
+      expect(landingResponse?.ok()).toBe(true);
+      // The landing must serve in place: a redirect that drops the query
+      // string would lose first-touch UTM attribution before it is stored.
+      expect(page.url()).toContain("utm_source=linkedin");
+      expect(page.url()).toContain("utm_medium=social");
+      expect(page.url()).toContain("utm_campaign=q4-launch");
       expectedHeadline = await page.locator("h1").innerText();
       const matchedVariant =
         expectedHeadline === variantCopy.A.headline
@@ -215,6 +221,11 @@ test.describe("complete funnel", () => {
       ).toBeVisible();
       await expect(
         page.locator("tr").filter({ hasText: campaignName }).first(),
+      ).toBeVisible();
+      // The stored first-touch UTMs from the landing visit drive this
+      // breakdown, proving they survived the initial request.
+      await expect(
+        page.locator("tr").filter({ hasText: "q4-launch" }).first(),
       ).toBeVisible();
 
       const inspector = page
