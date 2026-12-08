@@ -10,9 +10,14 @@ export function normalizeUtmValue(value: string): string {
   const withoutAccents = value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
-  return withoutAccents
-    .trim()
-    .toLowerCase()
+  const trimmedLower = withoutAccents.trim().toLowerCase();
+  // Analytics reserves (direct)/(none) as literal placeholder values, so
+  // stripping the parentheses would merge them into ordinary slugs and
+  // break matching against stored first-touch attribution.
+  if (trimmedLower === "(direct)" || trimmedLower === "(none)") {
+    return trimmedLower;
+  }
+  return trimmedLower
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }

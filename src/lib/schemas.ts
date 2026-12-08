@@ -179,13 +179,15 @@ export const leadPayloadSchema = z.object({
 
 export type LeadPayload = z.infer<typeof leadPayloadSchema>;
 
+const UTM_VALUE_PATTERN = /^(\(direct\)|\(none\)|[a-z0-9]+(?:-[a-z0-9]+)*)$/;
+
 const utmValueSchema = z
   .string()
   .transform((value) => normalizeUtmValue(value))
   .pipe(
     z
       .string()
-      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+      .regex(UTM_VALUE_PATTERN, {
         message: "Usa solo letras, números y guiones.",
       })
       .max(100, { message: "El valor UTM es demasiado largo." }),
@@ -257,7 +259,7 @@ const optionalUtmFilterSchema = z.union([
     .pipe(
       z
         .string()
-        .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+        .regex(UTM_VALUE_PATTERN, {
           message: "Usa solo letras, números y guiones.",
         })
         .max(100, { message: "El valor UTM es demasiado largo." }),

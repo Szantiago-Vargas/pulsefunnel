@@ -224,4 +224,32 @@ describe("demo data statistical profile", () => {
     expect(result.winner).toBe("B");
     expect(result.conversionRateB).toBeGreaterThan(result.conversionRateA);
   });
+
+  it("pairs (direct) with (none) and reserves organic for google", () => {
+    const campaigns = buildDemoData(new Date("2026-07-01T12:00:00.000Z"));
+    const visitors = campaigns.flatMap((campaign) => campaign.visitors);
+
+    expect(
+      visitors.some((visitor) => visitor.utmSource === "(direct)"),
+    ).toBe(true);
+    expect(
+      visitors.every(
+        (visitor) =>
+          visitor.utmSource !== "(direct)" ||
+          visitor.utmMedium === "(none)",
+      ),
+    ).toBe(true);
+    expect(
+      visitors.every(
+        (visitor) =>
+          visitor.utmMedium !== "organic" || visitor.utmSource === "google",
+      ),
+    ).toBe(true);
+    expect(
+      visitors.some(
+        (visitor) =>
+          visitor.utmSource === "google" && visitor.utmMedium === "organic",
+      ),
+    ).toBe(true);
+  });
 });

@@ -35,6 +35,19 @@ describe("dashboardFiltersSchema", () => {
     }
   });
 
+  it("accepts the reserved (direct)/(none) placeholder pair", () => {
+    const result = dashboardFiltersSchema.safeParse({
+      utm_source: "(direct)",
+      utm_medium: "(none)",
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.utm_source).toBe("(direct)");
+      expect(result.data.utm_medium).toBe("(none)");
+    }
+  });
+
   it("rejects an end date before the start date", () => {
     const result = dashboardFiltersSchema.safeParse({
       preset: "custom",

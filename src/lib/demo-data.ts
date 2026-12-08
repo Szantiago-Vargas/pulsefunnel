@@ -40,7 +40,7 @@ const UTM_SOURCE_WEIGHTS: Array<{ source: string; weight: number }> = [
   { source: "google", weight: 0.29 },
   { source: "newsletter", weight: 0.16 },
   { source: "twitter", weight: 0.11 },
-  { source: "direct", weight: 0.1 },
+  { source: "(direct)", weight: 0.1 },
 ];
 
 function pickWeightedSource(random: () => number): string {
@@ -54,15 +54,15 @@ function pickWeightedSource(random: () => number): string {
       return entry.source;
     }
   }
-  return "direct";
+  return "(direct)";
 }
 
 const MEDIUM_BY_SOURCE: Record<string, string> = {
   linkedin: "social",
-  google: "cpc",
+  google: "organic",
   newsletter: "email",
   twitter: "social",
-  direct: "organic",
+  "(direct)": "(none)",
 };
 
 function mulberry32(seed: number): () => number {
@@ -172,7 +172,7 @@ function buildCampaignVisitors(
         visitorToken: createDeterministicUuid(random),
         variantKey: spec.key,
         utmSource,
-        utmMedium: MEDIUM_BY_SOURCE[utmSource] ?? "cpc",
+        utmMedium: MEDIUM_BY_SOURCE[utmSource] ?? "(none)",
         utmCampaign,
         createdAt,
         pageViewAt: createdAt,

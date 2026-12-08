@@ -22,6 +22,12 @@ describe("normalizeUtmValue", () => {
   it("returns an empty string for punctuation-only input", () => {
     expect(normalizeUtmValue("¡¡¡***")).toBe("");
   });
+
+  it("preserves the reserved analytics placeholders", () => {
+    expect(normalizeUtmValue("(direct)")).toBe("(direct)");
+    expect(normalizeUtmValue("  (None)  ")).toBe("(none)");
+    expect(normalizeUtmValue("(DIRECT)")).toBe("(direct)");
+  });
 });
 
 describe("buildCampaignUrl", () => {
@@ -46,6 +52,17 @@ describe("buildCampaignUrl", () => {
   it("builds a relative URL when no base URL is given", () => {
     expect(buildCampaignUrl("", "oferta", {})).toBe("/c/oferta");
   });
+
+  it("round-trips the reserved placeholders through the query string", () => {
+    const url = buildCampaignUrl("http://localhost:3000", "oferta", {
+      source: "(direct)",
+      medium: "(none)",
+    });
+    const parsed = new URL(url);
+
+    expect(parsed.searchParams.get("utm_source")).toBe("(direct)");
+    expect(parsed.searchParams.get("utm_medium")).toBe("(none)");
+  });
 });
 
 describe("utmBuilderSchema", () => {
@@ -62,6 +79,20 @@ describe("utmBuilderSchema", () => {
       expect(result.data.utm_source).toBe("google-ads");
       expect(result.data.utm_medium).toBeUndefined();
       expect(result.data.utm_campaign).toBe("verano-2026");
+    }
+  });
+
+  it("accepts the reserved (direct)/(none) placeholders", () => {
+    const result = utmBuilderSchema.safeParse({
+      slug: "oferta-verano",
+      utm_source: "(direct)",
+      utm_medium: "(none)",
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.utm_source).toBe("(direct)");
+      expect(result.data.utm_medium).toBe("(none)");
     }
   });
 
