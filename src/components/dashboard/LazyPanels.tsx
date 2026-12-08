@@ -99,21 +99,15 @@ export function LazyEventInspector({
   initialEvents: InspectorEventData[];
   campaigns: Array<{ id: string; name: string }>;
 }) {
-  const { ref, isNearViewport } = useNearViewport<HTMLDivElement>();
-
+  // The inspector mounts eagerly (still code-split) because gating it on
+  // viewport proximity left it invisible below the fold on stacked layouts
+  // until the marketer happened to scroll near it.
   return (
-    <div ref={ref} className="xl:sticky xl:top-6">
-      {isNearViewport ? (
-        <EventInspectorDynamic
-          initialEvents={initialEvents}
-          campaigns={campaigns}
-        />
-      ) : (
-        <aside
-          aria-label="Inspector de eventos"
-          className="min-h-96 rounded-xl border bg-muted/40"
-        />
-      )}
+    <div className="xl:sticky xl:top-6">
+      <EventInspectorDynamic
+        initialEvents={initialEvents}
+        campaigns={campaigns}
+      />
     </div>
   );
 }
