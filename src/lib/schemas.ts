@@ -209,3 +209,37 @@ export type UtmBuilderInput = z.infer<typeof utmBuilderSchema>;
 export const campaignIdParamSchema = z.object({
   id: z.string().uuid({ message: "El identificador no es válido." }),
 });
+
+export const eventTypeFilterSchema = z.enum(
+  ["page_view", "cta_click", "form_submit"],
+  { message: "El tipo de evento no es válido." },
+);
+
+export const eventQuerySchema = z.object({
+  campaignId: z
+    .string()
+    .uuid({ message: "El identificador de la campaña no es válido." })
+    .optional(),
+  type: eventTypeFilterSchema.optional(),
+  limit: z.coerce
+    .number({ invalid_type_error: "El límite debe ser un número válido." })
+    .int({ message: "El límite debe ser un número entero." })
+    .min(1, { message: "El límite debe ser al menos 1." })
+    .max(100, { message: "El límite no puede superar 100." })
+    .default(30),
+});
+
+export type EventQuery = z.infer<typeof eventQuerySchema>;
+
+export const exportQuerySchema = z.object({
+  campaignId: z
+    .string({
+      required_error: "La campaña es obligatoria para exportar.",
+    })
+    .uuid({ message: "El identificador de la campaña no es válido." }),
+  type: z.enum(["leads", "events"], {
+    message: "El tipo de exportación no es válido.",
+  }),
+});
+
+export type ExportQuery = z.infer<typeof exportQuerySchema>;

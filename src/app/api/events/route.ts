@@ -1,13 +1,77 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db/index";
 import { campaigns, events, visitors } from "@/db/schema";
+import { sanitizeEventParams, type InspectorEventData } from "@/lib/events";
 import { readJsonBody } from "@/lib/http";
 import { eventRateLimiter } from "@/lib/rate-limit";
-import { eventPayloadSchema } from "@/lib/schemas";
+import { eventPayloadSchema, eventQuerySchema } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
+
+export async function GET(request: Request): Promise<NextResponse> {
+  const searchParams = new URL(request.url).searchParams;
+  const parsed = eventQuerySchema.safeParse(
+    Object.fromEntries(searchParams.entries()),
+  );
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    return NextResponse.json(
+      {
+        error: firstIssue
+          ? firstIssue.message
+          : "Los parámetros de consulta no son válidos.",
+      },
+      { status: 400 },
+    );
+  }
+
+  const { campaignId, type, limit } = parsed.data;
+  const db = getDb();
+
+  try {
+    const rows = await db
+      .select({
+        id: events.id,
+        campaignId: events.campaignId,
+        campaignName: campaigns.name,
+        campaignSlug: campaigns.slug,
+        variantKey: events.variantKey,
+        type: events.type,
+        params: events.params,
+        createdAt: events.createdAt,
+      })
+      .from(events)
+      .innerJoin(campaigns, eq(campaigns.id, events.campaignId))
+      .where(
+        and(
+          campaignId ? eq(events.campaignId, campaignId) : undefined,
+          type ? eq(events.type, type) : undefined,
+        ),
+      )
+      .orderBy(desc(events.createdAt))
+      .limit(limit);
+
+    const inspectorEvents: InspectorEventData[] = rows.map((row) => ({
+      id: row.id,
+      campaignId: row.campaignId,
+      campaignName: row.campaignName,
+      campaignSlug: row.campaignSlug,
+      variantKey: row.variantKey,
+      type: row.type,
+      params: sanitizeEventParams(row.params),
+      createdAt: row.createdAt.toISOString(),
+    }));
+
+    return NextResponse.json({ events: inspectorEvents });
+  } catch {
+    return NextResponse.json(
+      { error: "No se pudieron cargar los eventos." },
+      { status: 503 },
+    );
+  }
+}
 
 export async function POST(request: Request): Promise<NextResponse> {
   const body = await readJsonBody(request);
