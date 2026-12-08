@@ -68,12 +68,21 @@ export const metadata: Metadata = {
     type: "website",
     url: "/dashboard",
     siteName: "PulseFunnel",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "Panel de control | PulseFunnel",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Panel de control | PulseFunnel",
     description:
       "Gestiona campañas, genera enlaces con seguimiento UTM y compara el rendimiento de las variantes A y B.",
+    images: ["/opengraph-image"],
   },
   robots: isIndexingAllowed()
     ? { index: true, follow: true }

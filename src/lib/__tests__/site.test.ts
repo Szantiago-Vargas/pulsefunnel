@@ -41,6 +41,13 @@ describe("getMetadataBase", () => {
 
     expect(getMetadataBase()).toBeUndefined();
   });
+
+  it("accepts a bare production host and assumes https", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "pulsefunnell.vercel.app");
+
+    expect(getMetadataBase()?.origin).toBe("https://pulsefunnell.vercel.app");
+    expect(getSiteUrl()).toBe("https://pulsefunnell.vercel.app");
+  });
 });
 
 describe("isIndexingAllowed", () => {
