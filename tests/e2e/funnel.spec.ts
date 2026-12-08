@@ -215,7 +215,9 @@ test.describe("complete funnel", () => {
       await expect(
         page.getByRole("heading", { name: "Panel de control" }),
       ).toBeVisible();
-      await expect(page.getByText("Embudo de conversión")).toBeVisible();
+      await expect(
+        page.getByText("Embudo de conversión", { exact: true }),
+      ).toBeVisible();
 
       await page
         .getByLabel("Origen (utm_source)", { exact: true })

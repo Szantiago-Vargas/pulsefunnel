@@ -46,6 +46,7 @@ import { getDb } from "@/db/index";
 import { campaigns, events, variants, visitors } from "@/db/schema";
 import { toCampaignData, type VariantKey } from "@/lib/campaigns";
 import { sanitizeEventParams, type InspectorEventData } from "@/lib/events";
+import { formatPercentEs } from "@/lib/format";
 import { buildFilterSearchParams, resolveDateRange } from "@/lib/filters";
 import { dashboardFiltersSchema } from "@/lib/schemas";
 import { isIndexingAllowed } from "@/lib/site";
@@ -80,7 +81,7 @@ export const metadata: Metadata = {
 };
 
 function formatPercent(value: number): string {
-  return `${value.toFixed(2).replace(".", ",")}%`;
+  return formatPercentEs(value);
 }
 
 interface DashboardPageProps {
@@ -466,6 +467,25 @@ export default async function DashboardPage({
             </CardHeader>
             <CardContent>
               <LazyFunnelChart data={funnelData} />
+              <div className="sr-only">
+                <Table>
+                  <caption>Datos del embudo de conversión</caption>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Etapa</TableHead>
+                      <TableHead>Cantidad</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {funnelData.map((step) => (
+                      <TableRow key={step.name}>
+                        <TableCell>{step.name}</TableCell>
+                        <TableCell>{step.value.toLocaleString("es")}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
 

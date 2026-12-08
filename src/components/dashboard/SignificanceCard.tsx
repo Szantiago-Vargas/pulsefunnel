@@ -7,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { formatDecimalEs, formatPercentEs } from "@/lib/format";
 import {
   MINIMUM_VISITS_PER_VARIANT,
   type TwoProportionZTestResult,
@@ -25,7 +26,7 @@ interface SignificanceCardProps {
 }
 
 function formatRate(rate: number): string {
-  return `${(rate * 100).toFixed(2).replace(".", ",")}%`;
+  return formatPercentEs(rate * 100);
 }
 
 function formatUplift(result: TwoProportionZTestResult): string {
@@ -34,14 +35,14 @@ function formatUplift(result: TwoProportionZTestResult): string {
   }
   const value = result.relativeUplift * 100;
   const sign = value > 0 ? "+" : value < 0 ? "−" : "";
-  return `${sign}${Math.abs(value).toFixed(1).replace(".", ",")}%`;
+  return `${sign}${formatPercentEs(Math.abs(value), 1)}`;
 }
 
 function formatPValue(pValue: number): string {
   if (pValue < 0.001) {
     return "< 0,001";
   }
-  return pValue.toFixed(4).replace(".", ",");
+  return formatDecimalEs(pValue, 4);
 }
 
 function verdictBadge(
@@ -75,11 +76,11 @@ function CampaignSignificanceSection({
 }) {
   const { result, visitsA, visitsB } = entry;
   const metrics = [
-    { label: "Nivel de confianza", value: "95 %" },
+    { label: "Nivel de confianza", value: formatPercentEs(95, 0) },
     { label: "Valor p", value: formatPValue(result.pValue) },
     {
       label: "Puntaje z",
-      value: result.zScore.toFixed(2).replace(".", ","),
+      value: formatDecimalEs(result.zScore),
     },
     { label: "Mejora relativa (B frente a A)", value: formatUplift(result) },
     {
@@ -130,7 +131,7 @@ export function SignificanceCard({ campaigns }: SignificanceCardProps) {
           Significancia estadística por campaña
         </CardTitle>
         <CardDescription>
-          Prueba z para dos proporciones al 95 % de confianza, calculada por
+          Prueba z para dos proporciones al 95% de confianza, calculada por
           separado para cada campaña según los filtros aplicados.
         </CardDescription>
       </CardHeader>
