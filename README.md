@@ -25,7 +25,7 @@ Copy the environment example and adjust it if needed:
 cp .env.example .env.local
 ```
 
-Install dependencies, apply the migrations, and seed an example campaign:
+Install dependencies, apply the migrations, and seed the demo dataset:
 
 ```bash
 npm install
@@ -40,8 +40,9 @@ npm run dev
 ```
 
 Then open <http://localhost:3000> and go to the dashboard at
-<http://localhost:3000/dashboard>. The seeded example campaign is available at
-<http://localhost:3000/c/ejemplo>.
+<http://localhost:3000/dashboard>. The seeded demo campaign is available at
+<http://localhost:3000/c/lanzamiento-saas>, with a second paused campaign at
+<http://localhost:3000/c/webinar-gratuito> for comparison.
 
 ## Available scripts
 
@@ -55,7 +56,7 @@ Then open <http://localhost:3000> and go to the dashboard at
 | `npm run test`          | Run the Vitest unit tests                   |
 | `npm run db:generate`   | Generate SQL migrations from the schema     |
 | `npm run db:migrate`    | Apply migrations to the database            |
-| `npm run db:seed`       | Seed the example campaign                   |
+| `npm run db:seed`       | Seed the demo campaigns and traffic         |
 
 ## How tracking works
 
@@ -70,6 +71,43 @@ Then open <http://localhost:3000> and go to the dashboard at
   campaign.
 - The dashboard reads SQL aggregates (`COUNT` with `GROUP BY`) to show the
   funnel and per-variant conversion rates.
+
+## Statistical significance
+
+The analytics tab includes a two-proportion z-test card comparing the global
+conversion rate of variant A against variant B at a 95% confidence level. It
+shows the p-value (two-tailed), z-score, and relative uplift, and only
+declares a winner when `p < 0.05` with at least 30 visits per variant.
+
+## Live event inspector
+
+A docked, collapsible inspector polls `GET /api/events` every 3 seconds so new
+events appear without refreshing the page. It supports pausing the live feed,
+manual refresh, filtering by event type or campaign, and shows sanitized JSON
+parameters with relative and exact timestamps. Visitor tokens are never
+exposed by the API.
+
+## Demo data
+
+`npm run db:seed` and the dashboard's "Cargar datos de ejemplo" button (backed
+by `POST /api/demo/seed`) both reset and repopulate two demo campaigns: an
+active SaaS launch campaign with 240 visitors split A/B and a statistically
+significant lift for variant B, plus a smaller paused webinar campaign.
+Re-running the seed is safe because demo campaigns are deleted by slug first.
+
+## CSV export
+
+The analytics tab can export a campaign's leads or events as CSV via
+`GET /api/export?type=leads|events&campaignId=<uuid>`. The generator escapes
+quotes, commas, and newlines and neutralizes spreadsheet formula injection.
+
+## Technical SEO
+
+The home page and campaign landing pages expose OpenGraph metadata, canonical
+URLs, and JSON-LD structured data (`WebPage` and `SoftwareApplication`).
+Campaign metadata is generated dynamically from the active variant copy, and
+`/sitemap.xml` lists the home page plus every active campaign URL, falling
+back to just the home page when the database is unreachable.
 
 The production build does not require a database connection: the Drizzle
 client is created lazily on the first query and every database-backed page
