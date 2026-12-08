@@ -1,11 +1,12 @@
 import { and, desc, eq } from "drizzle-orm";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { LandingClient } from "@/components/landing/LandingClient";
 import { getDb } from "@/db/index";
 import { campaigns, events, variants, visitors } from "@/db/schema";
+import { isAutomationUserAgent } from "@/lib/bot-detection";
 import { shouldRecordPageView } from "@/lib/dedup";
 import { getSiteUrl, isIndexingAllowed } from "@/lib/site";
 import { normalizeUtmValue } from "@/lib/utm";
@@ -167,7 +168,18 @@ export default async function LandingPage({
 
   let visitorId: string | null = null;
 
-  if (visitorToken && UUID_PATTERN.test(visitorToken)) {
+  const requestHeaders = await headers();
+  // Crawlers and scripted clients still receive their assigned variant, but
+  // recording them as visitors would inflate page_view counts with previews.
+  const shouldRecordVisitor = !isAutomationUserAgent(
+    requestHeaders.get("user-agent"),
+  );
+
+  if (
+    visitorToken &&
+    UUID_PATTERN.test(visitorToken) &&
+    shouldRecordVisitor
+  ) {
     const [existingVisitor] = await db
       .select()
       .from(visitors)
