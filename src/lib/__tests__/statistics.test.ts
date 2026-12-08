@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  hasSufficientSample,
   MINIMUM_VISITS_PER_VARIANT,
   normalCdf,
   twoProportionZTest,
@@ -14,6 +15,15 @@ describe("normalCdf", () => {
   it("matches known probabilities for 1.96 standard deviations", () => {
     expect(normalCdf(1.96)).toBeCloseTo(0.975, 3);
     expect(normalCdf(-1.96)).toBeCloseTo(0.025, 3);
+  });
+});
+
+describe("hasSufficientSample", () => {
+  it("requires at least 30 visits in both variants", () => {
+    expect(hasSufficientSample(30, 30)).toBe(true);
+    expect(hasSufficientSample(29, 300)).toBe(false);
+    expect(hasSufficientSample(300, 29)).toBe(false);
+    expect(hasSufficientSample(0, 0)).toBe(false);
   });
 });
 

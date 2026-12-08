@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/card";
 import { formatDecimalEs, formatPercentEs } from "@/lib/format";
 import {
+  hasSufficientSample,
   MINIMUM_VISITS_PER_VARIANT,
   type TwoProportionZTestResult,
 } from "@/lib/statistics";
@@ -50,9 +51,7 @@ function verdictBadge(
   visitsA: number,
   visitsB: number,
 ) {
-  const hasMinimumSample =
-    visitsA >= MINIMUM_VISITS_PER_VARIANT &&
-    visitsB >= MINIMUM_VISITS_PER_VARIANT;
+  const hasMinimumSample = hasSufficientSample(visitsA, visitsB);
 
   if (result.winner) {
     return (
@@ -75,6 +74,9 @@ function CampaignSignificanceSection({
   entry: CampaignSignificance;
 }) {
   const { result, visitsA, visitsB } = entry;
+  const upliftValue = hasSufficientSample(visitsA, visitsB)
+    ? formatUplift(result)
+    : "No concluyente";
   const metrics = [
     { label: "Nivel de confianza", value: formatPercentEs(95, 0) },
     { label: "Valor p", value: formatPValue(result.pValue) },
@@ -82,7 +84,7 @@ function CampaignSignificanceSection({
       label: "Puntaje z",
       value: formatDecimalEs(result.zScore),
     },
-    { label: "Mejora relativa (B frente a A)", value: formatUplift(result) },
+    { label: "Mejora relativa (B frente a A)", value: upliftValue },
     {
       label: "Conversión de la variante A",
       value: formatRate(result.conversionRateA),

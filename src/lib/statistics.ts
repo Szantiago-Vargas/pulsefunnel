@@ -23,6 +23,13 @@ export interface TwoProportionZTestResult {
 export const SIGNIFICANCE_LEVEL = 0.05;
 export const MINIMUM_VISITS_PER_VARIANT = 30;
 
+export function hasSufficientSample(visitsA: number, visitsB: number): boolean {
+  return (
+    sanitizeCount(visitsA) >= MINIMUM_VISITS_PER_VARIANT &&
+    sanitizeCount(visitsB) >= MINIMUM_VISITS_PER_VARIANT
+  );
+}
+
 function sanitizeCount(value: number): number {
   if (!Number.isFinite(value) || value < 0) {
     return 0;
@@ -89,9 +96,7 @@ export function twoProportionZTest(
     1,
     Math.max(0, 2 * (1 - normalCdf(Math.abs(zScore)))),
   );
-  const hasMinimumSample =
-    visitsA >= MINIMUM_VISITS_PER_VARIANT &&
-    visitsB >= MINIMUM_VISITS_PER_VARIANT;
+  const hasMinimumSample = hasSufficientSample(visitsA, visitsB);
   const isSignificant = pValue < SIGNIFICANCE_LEVEL && hasMinimumSample;
 
   let winner: "A" | "B" | null = null;
