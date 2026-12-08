@@ -136,6 +136,43 @@ describe("twoProportionZTest", () => {
     expect(result.winner).toBe("B");
   });
 
+  it("never reports a winner when variant B is below the sample minimum", () => {
+    const result = twoProportionZTest({
+      visitsA: 500,
+      conversionsA: 50,
+      visitsB: MINIMUM_VISITS_PER_VARIANT - 1,
+      conversionsB: 29,
+    });
+
+    expect(result.conversionRateB).toBe(1);
+    expect(result.isSignificant).toBe(false);
+    expect(result.winner).toBeNull();
+    expect(Number.isFinite(result.zScore)).toBe(true);
+    expect(Number.isFinite(result.pValue)).toBe(true);
+    expect(Number.isFinite(result.relativeUplift)).toBe(true);
+  });
+
+  it("keeps every field finite for degenerate inputs", () => {
+    const cases = [
+      { visitsA: 0, conversionsA: 0, visitsB: 0, conversionsB: 0 },
+      { visitsA: 100, conversionsA: 0, visitsB: 100, conversionsB: 0 },
+      { visitsA: 100, conversionsA: 100, visitsB: 100, conversionsB: 100 },
+      { visitsA: 0, conversionsA: 10, visitsB: 50, conversionsB: 50 },
+      { visitsA: 30, conversionsA: 15, visitsB: 30, conversionsB: 15 },
+    ];
+
+    for (const input of cases) {
+      const result = twoProportionZTest(input);
+      expect(Number.isFinite(result.conversionRateA)).toBe(true);
+      expect(Number.isFinite(result.conversionRateB)).toBe(true);
+      expect(Number.isFinite(result.relativeUplift)).toBe(true);
+      expect(Number.isFinite(result.zScore)).toBe(true);
+      expect(Number.isFinite(result.pValue)).toBe(true);
+      expect(result.pValue).toBeGreaterThanOrEqual(0);
+      expect(result.pValue).toBeLessThanOrEqual(1);
+    }
+  });
+
   it("clamps conversions that exceed visits", () => {
     const result = twoProportionZTest({
       visitsA: 10,

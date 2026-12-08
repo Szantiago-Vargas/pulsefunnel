@@ -115,8 +115,9 @@ npx playwright install chromium
   lead or `form_submit` event.
 - `POST /api/events` and `POST /api/leads` derive the campaign and variant
   from the stored visitor row, never from the request body.
-- The analytics tab compares variants A and B with a two-proportion z-test
-  at 95% confidence, declaring a winner only above 30 visits per variant.
+- The analytics tab compares variants A and B per campaign with a
+  two-proportion z-test at 95% confidence; campaigns below 30 visits per
+  variant are reported as not having enough data.
 - The docked event inspector polls `GET /api/events` every 3 seconds and can
   be paused, refreshed manually, and filtered by campaign or event type.
 - CSV exports (`GET /api/export`) respect the active date and UTM filters

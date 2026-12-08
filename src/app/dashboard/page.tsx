@@ -291,29 +291,29 @@ export default async function DashboardPage({
   const overallConversion =
     totalVisits > 0 ? (totalLeads / totalVisits) * 100 : 0;
 
-  const totalsByVariant = (["A", "B"] as VariantKey[]).map((variantKey) => {
-    const rows = variantAnalytics.filter(
-      (row) => row.variantKey === variantKey,
+  // Significance is computed per campaign because pooling variants across
+  // campaigns with different baselines would distort each A/B comparison.
+  const significanceByCampaign = campaignData.map((campaign) => {
+    const rowA = variantAnalytics.find(
+      (row) => row.campaignId === campaign.id && row.variantKey === "A",
     );
+    const rowB = variantAnalytics.find(
+      (row) => row.campaignId === campaign.id && row.variantKey === "B",
+    );
+    const visitsA = rowA?.visits ?? 0;
+    const visitsB = rowB?.visits ?? 0;
     return {
-      variantKey,
-      visits: rows.reduce((sum, row) => sum + row.visits, 0),
-      conversions: rows.reduce((sum, row) => sum + row.leads, 0),
+      campaignId: campaign.id,
+      campaignName: campaign.name,
+      visitsA,
+      visitsB,
+      result: twoProportionZTest({
+        visitsA,
+        conversionsA: rowA?.leads ?? 0,
+        visitsB,
+        conversionsB: rowB?.leads ?? 0,
+      }),
     };
-  });
-  const totalsA = totalsByVariant.find((row) => row.variantKey === "A") ?? {
-    visits: 0,
-    conversions: 0,
-  };
-  const totalsB = totalsByVariant.find((row) => row.variantKey === "B") ?? {
-    visits: 0,
-    conversions: 0,
-  };
-  const significance = twoProportionZTest({
-    visitsA: totalsA.visits,
-    conversionsA: totalsA.conversions,
-    visitsB: totalsB.visits,
-    conversionsB: totalsB.conversions,
   });
 
   const funnelData: FunnelStep[] = [
@@ -444,11 +444,7 @@ export default async function DashboardPage({
             }))}
           />
 
-          <SignificanceCard
-            result={significance}
-            visitsA={totalsA.visits}
-            visitsB={totalsB.visits}
-          />
+          <SignificanceCard campaigns={significanceByCampaign} />
 
           <Card>
             <CardHeader>
