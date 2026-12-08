@@ -2,6 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { CheckCircle2 } from "lucide-react";
 import { LandingClient } from "@/components/landing/LandingClient";
 import { getDb } from "@/db/index";
 import { campaigns, events, variants, visitors } from "@/db/schema";
@@ -268,6 +269,51 @@ export default async function LandingPage({
           <LandingClient slug={campaign.slug} ctaText={variant.ctaText} />
         </section>
       </div>
+
+      <section
+        aria-labelledby="beneficios-title"
+        className="mx-auto w-full max-w-4xl py-12"
+      >
+        <h2 id="beneficios-title" className="text-center text-2xl font-bold tracking-tight">
+          Antes de registrarte
+        </h2>
+        <ul className="mt-6 grid gap-4 sm:grid-cols-3">
+          {[
+            {
+              title: "Proceso simple",
+              description: "Solo necesitas tu correo electrónico.",
+            },
+            {
+              title: "Sin compromiso comercial",
+              description:
+                "Desde esta página de demostración no se enviará ningún mensaje.",
+            },
+            {
+              title: "Correo solo para la demostración",
+              description:
+                "Tu correo se guarda únicamente como parte de esta demostración.",
+            },
+          ].map((benefit) => (
+            <li
+              key={benefit.title}
+              className="rounded-xl border bg-card p-5 shadow-sm"
+            >
+              <CheckCircle2
+                className="mb-3 h-6 w-6 text-primary"
+                aria-hidden="true"
+              />
+              <h3 className="font-semibold">{benefit.title}</h3>
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                {benefit.description}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <footer className="border-t py-6 text-center text-sm text-muted-foreground">
+        PulseFunnel — Página de demostración sin fines comerciales.
+      </footer>
     </main>
     </>
   );
