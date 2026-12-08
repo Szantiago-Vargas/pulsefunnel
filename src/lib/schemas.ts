@@ -231,15 +231,88 @@ export const eventQuerySchema = z.object({
 
 export type EventQuery = z.infer<typeof eventQuerySchema>;
 
-export const exportQuerySchema = z.object({
-  campaignId: z
-    .string({
-      required_error: "La campaña es obligatoria para exportar.",
+const dateOnlySchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, {
+    message: "La fecha debe tener el formato AAAA-MM-DD.",
+  })
+  .refine((value) => {
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    return (
+      !Number.isNaN(parsed.getTime()) &&
+      parsed.toISOString().slice(0, 10) === value
+    );
+  }, { message: "La fecha no es válida." });
+
+const optionalDateFilterSchema = z.union([
+  z.literal("").transform(() => undefined),
+  dateOnlySchema,
+]);
+
+const optionalUtmFilterSchema = z.union([
+  z.literal("").transform(() => undefined),
+  z
+    .string()
+    .transform((value) => normalizeUtmValue(value))
+    .pipe(
+      z
+        .string()
+        .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+          message: "Usa solo letras, números y guiones.",
+        })
+        .max(100, { message: "El valor UTM es demasiado largo." }),
+    ),
+]);
+
+const dashboardFilterFields = {
+  preset: z
+    .enum(["all", "7d", "30d", "custom"], {
+      message: "El periodo seleccionado no es válido.",
     })
-    .uuid({ message: "El identificador de la campaña no es válido." }),
-  type: z.enum(["leads", "events"], {
-    message: "El tipo de exportación no es válido.",
-  }),
-});
+    .default("all"),
+  from: optionalDateFilterSchema.optional(),
+  to: optionalDateFilterSchema.optional(),
+  utm_source: optionalUtmFilterSchema.optional(),
+  utm_medium: optionalUtmFilterSchema.optional(),
+  utm_campaign: optionalUtmFilterSchema.optional(),
+};
+
+interface DateRangeFields {
+  from?: string;
+  to?: string;
+}
+
+function refineDateRange(
+  value: DateRangeFields,
+  ctx: z.RefinementCtx,
+): void {
+  if (value.from && value.to && value.from > value.to) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["to"],
+      message: "La fecha Hasta debe ser igual o posterior a Desde.",
+    });
+  }
+}
+
+export const dashboardFiltersSchema = z
+  .object(dashboardFilterFields)
+  .superRefine(refineDateRange);
+
+export type DashboardFilters = z.infer<typeof dashboardFiltersSchema>;
+
+export const exportQuerySchema = z
+  .object({
+    ...dashboardFilterFields,
+    campaignId: z
+      .string({
+        required_error: "La campaña es obligatoria para exportar.",
+      })
+      .uuid({ message: "El identificador de la campaña no es válido." }),
+    type: z.enum(["leads", "events"], {
+      message: "El tipo de exportación no es válido.",
+    }),
+  })
+  .superRefine(refineDateRange);
 
 export type ExportQuery = z.infer<typeof exportQuerySchema>;

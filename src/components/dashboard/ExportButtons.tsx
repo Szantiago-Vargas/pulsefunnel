@@ -27,17 +27,21 @@ interface ExportButtonsCampaign {
 
 interface ExportButtonsProps {
   campaigns: ExportButtonsCampaign[];
+  filterSuffix?: string;
 }
 
-export function ExportButtons({ campaigns }: ExportButtonsProps) {
+export function ExportButtons({
+  campaigns,
+  filterSuffix = "",
+}: ExportButtonsProps) {
   const [campaignId, setCampaignId] = useState(campaigns[0]?.id ?? "");
   const hasCampaign = campaigns.length > 0 && campaignId.length > 0;
 
   const leadsHref = hasCampaign
-    ? `/api/export?type=leads&campaignId=${encodeURIComponent(campaignId)}`
+    ? `/api/export?type=leads&campaignId=${encodeURIComponent(campaignId)}${filterSuffix}`
     : "#";
   const eventsHref = hasCampaign
-    ? `/api/export?type=events&campaignId=${encodeURIComponent(campaignId)}`
+    ? `/api/export?type=events&campaignId=${encodeURIComponent(campaignId)}${filterSuffix}`
     : "#";
 
   return (

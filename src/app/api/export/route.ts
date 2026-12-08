@@ -1,9 +1,10 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, gte, lte } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db/index";
-import { campaigns, events, leads } from "@/db/schema";
+import { campaigns, events, leads, visitors } from "@/db/schema";
 import { buildCsv } from "@/lib/csv";
 import { sanitizeEventParams } from "@/lib/events";
+import { resolveDateRange } from "@/lib/filters";
 import { exportQuerySchema } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
 
   const { campaignId, type } = parsed.data;
+  const dateRange = resolveDateRange(parsed.data);
   const db = getDb();
 
   try {
@@ -54,7 +56,24 @@ export async function GET(request: Request): Promise<NextResponse> {
           utmCampaign: leads.utmCampaign,
         })
         .from(leads)
-        .where(eq(leads.campaignId, campaignId))
+        .where(
+          and(
+            eq(leads.campaignId, campaignId),
+            dateRange.from
+              ? gte(leads.createdAt, dateRange.from)
+              : undefined,
+            dateRange.to ? lte(leads.createdAt, dateRange.to) : undefined,
+            parsed.data.utm_source
+              ? eq(leads.utmSource, parsed.data.utm_source)
+              : undefined,
+            parsed.data.utm_medium
+              ? eq(leads.utmMedium, parsed.data.utm_medium)
+              : undefined,
+            parsed.data.utm_campaign
+              ? eq(leads.utmCampaign, parsed.data.utm_campaign)
+              : undefined,
+          ),
+        )
         .orderBy(asc(leads.createdAt));
 
       csv = buildCsv(
@@ -84,7 +103,25 @@ export async function GET(request: Request): Promise<NextResponse> {
           params: events.params,
         })
         .from(events)
-        .where(eq(events.campaignId, campaignId))
+        .innerJoin(visitors, eq(visitors.id, events.visitorId))
+        .where(
+          and(
+            eq(events.campaignId, campaignId),
+            dateRange.from
+              ? gte(events.createdAt, dateRange.from)
+              : undefined,
+            dateRange.to ? lte(events.createdAt, dateRange.to) : undefined,
+            parsed.data.utm_source
+              ? eq(visitors.utmSource, parsed.data.utm_source)
+              : undefined,
+            parsed.data.utm_medium
+              ? eq(visitors.utmMedium, parsed.data.utm_medium)
+              : undefined,
+            parsed.data.utm_campaign
+              ? eq(visitors.utmCampaign, parsed.data.utm_campaign)
+              : undefined,
+          ),
+        )
         .orderBy(asc(events.createdAt));
 
       csv = buildCsv(

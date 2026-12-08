@@ -1,4 +1,13 @@
-import { asc, count, desc, eq } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  lte,
+} from "drizzle-orm";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { BarChart3, MousePointerClick, TrendingUp, Users } from "lucide-react";
@@ -6,6 +15,7 @@ import { CampaignManager } from "@/components/dashboard/CampaignManager";
 import { EventInspector } from "@/components/inspector/EventInspector";
 import { DemoSeedButton } from "@/components/dashboard/DemoSeedButton";
 import { ExportButtons } from "@/components/dashboard/ExportButtons";
+import { FilterBar } from "@/components/dashboard/FilterBar";
 import { FunnelChart, type FunnelStep } from "@/components/dashboard/FunnelChart";
 import { SignificanceCard } from "@/components/dashboard/SignificanceCard";
 import { UtmBuilder } from "@/components/dashboard/UtmBuilder";
@@ -27,9 +37,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getDb } from "@/db/index";
-import { campaigns, events, variants } from "@/db/schema";
+import { campaigns, events, variants, visitors } from "@/db/schema";
 import { toCampaignData, type VariantKey } from "@/lib/campaigns";
 import { sanitizeEventParams, type InspectorEventData } from "@/lib/events";
+import { buildFilterSearchParams, resolveDateRange } from "@/lib/filters";
+import { dashboardFiltersSchema } from "@/lib/schemas";
 import { twoProportionZTest } from "@/lib/statistics";
 
 export const dynamic = "force-dynamic";
@@ -59,8 +71,31 @@ function formatPercent(value: number): string {
   return `${value.toFixed(2).replace(".", ",")}%`;
 }
 
-export default async function DashboardPage() {
+interface DashboardPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export default async function DashboardPage({
+  searchParams,
+}: DashboardPageProps) {
   const db = getDb();
+  const rawSearchParams = await searchParams;
+  const filterInput: Record<string, string> = {};
+  for (const [key, value] of Object.entries(rawSearchParams)) {
+    const firstValue = Array.isArray(value) ? value[0] : value;
+    if (firstValue !== undefined) {
+      filterInput[key] = firstValue;
+    }
+  }
+  const parsedFilters = dashboardFiltersSchema.safeParse(filterInput);
+  const filters = parsedFilters.success
+    ? parsedFilters.data
+    : dashboardFiltersSchema.parse({});
+  const dateRange = resolveDateRange(filters);
+  const exportFilterParams = buildFilterSearchParams(filters).toString();
+  const exportFilterSuffix = exportFilterParams
+    ? `&${exportFilterParams}`
+    : "";
 
   const campaignRows = await db
     .select()
@@ -79,6 +114,50 @@ export default async function DashboardPage() {
     ),
   );
 
+  const utmSourceRows = await db
+    .selectDistinct({ value: visitors.utmSource })
+    .from(visitors)
+    .where(isNotNull(visitors.utmSource))
+    .orderBy(asc(visitors.utmSource));
+  const utmMediumRows = await db
+    .selectDistinct({ value: visitors.utmMedium })
+    .from(visitors)
+    .where(isNotNull(visitors.utmMedium))
+    .orderBy(asc(visitors.utmMedium));
+  const utmCampaignRows = await db
+    .selectDistinct({ value: visitors.utmCampaign })
+    .from(visitors)
+    .where(isNotNull(visitors.utmCampaign))
+    .orderBy(asc(visitors.utmCampaign));
+
+  const utmOptions = {
+    sources: utmSourceRows
+      .map((row) => row.value)
+      .filter((value): value is string => value !== null),
+    mediums: utmMediumRows
+      .map((row) => row.value)
+      .filter((value): value is string => value !== null),
+    campaigns: utmCampaignRows
+      .map((row) => row.value)
+      .filter((value): value is string => value !== null),
+  };
+
+  // Events carry no UTM columns, so attribution filters join the visitor's
+  // first-touch values inside SQL instead of filtering rows in memory.
+  const eventFilterConditions = and(
+    dateRange.from ? gte(events.createdAt, dateRange.from) : undefined,
+    dateRange.to ? lte(events.createdAt, dateRange.to) : undefined,
+    filters.utm_source
+      ? eq(visitors.utmSource, filters.utm_source)
+      : undefined,
+    filters.utm_medium
+      ? eq(visitors.utmMedium, filters.utm_medium)
+      : undefined,
+    filters.utm_campaign
+      ? eq(visitors.utmCampaign, filters.utm_campaign)
+      : undefined,
+  );
+
   // Aggregates are computed in SQL so the dashboard never loads raw events
   // into memory, regardless of how much traffic a campaign receives.
   const eventAggregates = await db
@@ -89,6 +168,8 @@ export default async function DashboardPage() {
       total: count(),
     })
     .from(events)
+    .innerJoin(visitors, eq(visitors.id, events.visitorId))
+    .where(eventFilterConditions)
     .groupBy(events.campaignId, events.variantKey, events.type);
 
   const leadAggregates = await db
@@ -98,7 +179,8 @@ export default async function DashboardPage() {
       total: count(),
     })
     .from(events)
-    .where(eq(events.type, "form_submit"))
+    .innerJoin(visitors, eq(visitors.id, events.visitorId))
+    .where(and(eq(events.type, "form_submit"), eventFilterConditions))
     .groupBy(events.campaignId, events.variantKey);
 
   function eventTotal(
@@ -136,6 +218,60 @@ export default async function DashboardPage() {
       };
     }),
   );
+
+  const utmBreakdownRows = await db
+    .select({
+      utmSource: visitors.utmSource,
+      utmMedium: visitors.utmMedium,
+      utmCampaign: visitors.utmCampaign,
+      type: events.type,
+      total: count(),
+    })
+    .from(events)
+    .innerJoin(visitors, eq(visitors.id, events.visitorId))
+    .where(eventFilterConditions)
+    .groupBy(
+      visitors.utmSource,
+      visitors.utmMedium,
+      visitors.utmCampaign,
+      events.type,
+    )
+    .orderBy(desc(count()));
+
+  const utmBreakdownByKey = new Map<
+    string,
+    {
+      utmSource: string | null;
+      utmMedium: string | null;
+      utmCampaign: string | null;
+      visits: number;
+      clicks: number;
+      leads: number;
+    }
+  >();
+  for (const row of utmBreakdownRows) {
+    const key = JSON.stringify([row.utmSource, row.utmMedium, row.utmCampaign]);
+    const existing = utmBreakdownByKey.get(key) ?? {
+      utmSource: row.utmSource,
+      utmMedium: row.utmMedium,
+      utmCampaign: row.utmCampaign,
+      visits: 0,
+      clicks: 0,
+      leads: 0,
+    };
+    if (row.type === "page_view") {
+      existing.visits += row.total;
+    } else if (row.type === "cta_click") {
+      existing.clicks += row.total;
+    } else {
+      existing.leads += row.total;
+    }
+    utmBreakdownByKey.set(key, existing);
+  }
+  const utmBreakdown = [...utmBreakdownByKey.values()].map((row) => ({
+    ...row,
+    conversionRate: row.visits > 0 ? (row.leads / row.visits) * 100 : 0,
+  }));
 
   const totalVisits = variantAnalytics.reduce(
     (sum, row) => sum + row.visits,
@@ -279,7 +415,20 @@ export default async function DashboardPage() {
         </TabsList>
 
         <TabsContent value="analitica" className="space-y-6">
+          <FilterBar
+            initialValues={{
+              preset: filters.preset,
+              from: filters.from ?? "",
+              to: filters.to ?? "",
+              utmSource: filters.utm_source ?? "",
+              utmMedium: filters.utm_medium ?? "",
+              utmCampaign: filters.utm_campaign ?? "",
+            }}
+            options={utmOptions}
+          />
+
           <ExportButtons
+            filterSuffix={exportFilterSuffix}
             campaigns={campaignData.map((campaign) => ({
               id: campaign.id,
               name: campaign.name,
@@ -297,7 +446,8 @@ export default async function DashboardPage() {
             <CardHeader>
               <CardTitle>Embudo de conversión</CardTitle>
               <CardDescription>
-                Visitas, clics en el botón y registros de todas las campañas.
+                Visitas, clics en el botón y registros según los filtros
+                aplicados.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -339,6 +489,64 @@ export default async function DashboardPage() {
                           {row.campaignName}
                         </TableCell>
                         <TableCell>{row.variantKey}</TableCell>
+                        <TableCell className="text-right">
+                          {row.visits.toLocaleString("es")}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {row.clicks.toLocaleString("es")}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {row.leads.toLocaleString("es")}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {formatPercent(row.conversionRate)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Resumen por UTM</CardTitle>
+              <CardDescription>
+                Visitas, clics y registros agrupados por la atribución UTM del
+                primer contacto de cada visitante.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {utmBreakdown.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No hay datos para los filtros seleccionados.
+                </p>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Origen</TableHead>
+                      <TableHead>Medio</TableHead>
+                      <TableHead>Campaña UTM</TableHead>
+                      <TableHead className="text-right">Visitas</TableHead>
+                      <TableHead className="text-right">Clics</TableHead>
+                      <TableHead className="text-right">Registros</TableHead>
+                      <TableHead className="text-right">Conversión</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {utmBreakdown.map((row) => (
+                      <TableRow
+                        key={JSON.stringify([
+                          row.utmSource,
+                          row.utmMedium,
+                          row.utmCampaign,
+                        ])}
+                      >
+                        <TableCell>{row.utmSource ?? "Sin valor"}</TableCell>
+                        <TableCell>{row.utmMedium ?? "Sin valor"}</TableCell>
+                        <TableCell>{row.utmCampaign ?? "Sin valor"}</TableCell>
                         <TableCell className="text-right">
                           {row.visits.toLocaleString("es")}
                         </TableCell>
