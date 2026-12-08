@@ -44,6 +44,16 @@ export function LandingClient({ slug, ctaText }: LandingClientProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setError(null);
+
+    const validity = emailInputRef.current?.validity;
+    if (validity && (validity.valueMissing || validity.typeMismatch)) {
+      // Native validity runs even with noValidate, so keyboard and screen
+      // reader users get the same Spanish message as the server returns.
+      setError("Ingresa un correo electrónico válido.");
+      emailInputRef.current?.focus();
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -64,6 +74,9 @@ export function LandingClient({ slug, ctaText }: LandingClientProps) {
         return;
       }
 
+      // The API answers 200 with duplicate=true for repeats. Showing the
+      // same success message keeps the flow graceful and does not reveal
+      // whether the address was already registered.
       setSuccess(true);
       setEmail("");
     } catch {
@@ -86,6 +99,7 @@ export function LandingClient({ slug, ctaText }: LandingClientProps) {
         onSubmit={handleSubmit}
         className="space-y-4 rounded-xl border bg-card p-6 shadow-sm"
         noValidate
+        aria-busy={isSubmitting}
       >
         <div className="space-y-2">
           <h2 className="text-lg font-semibold">Déjanos tu correo</h2>
@@ -119,11 +133,17 @@ export function LandingClient({ slug, ctaText }: LandingClientProps) {
           ) : null}
         </div>
 
-        {success ? (
-          <p role="status" className="text-sm font-medium text-green-700">
-            ¡Gracias! Tu registro fue recibido correctamente.
-          </p>
-        ) : null}
+        <div aria-live="polite">
+          {isSubmitting ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              Enviando tu registro…
+            </p>
+          ) : success ? (
+            <p role="status" className="text-sm font-medium text-green-700">
+              ¡Gracias! Tu registro fue recibido correctamente.
+            </p>
+          ) : null}
+        </div>
 
         <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? "Enviando…" : "Quiero registrarme"}

@@ -180,13 +180,19 @@ test.describe("complete funnel", () => {
     await test.step("CTA and lead submission deduplicate gracefully", async () => {
       const campaignId = await fetchCampaignId(page.request);
 
-      await page.getByRole("button", { name: expectedCtaText }).click();
+      // Keyboard-only path: focus the CTA, activate it with Enter, type the
+      // email into the focused field, then submit with Tab + Enter.
+      const ctaButton = page.getByRole("button", { name: expectedCtaText });
+      await ctaButton.focus();
+      await page.keyboard.press("Enter");
       await expect
         .poll(() => countEventsByType(page.request, campaignId, "cta_click"))
         .toBe(1);
+      await expect(page.getByLabel("Correo electrónico")).toBeFocused();
 
-      await page.getByLabel("Correo electrónico").fill(leadEmail);
-      await page.getByRole("button", { name: "Quiero registrarme" }).click();
+      await page.keyboard.type(leadEmail);
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
       await expect(
         page.getByText("¡Gracias! Tu registro fue recibido correctamente."),
       ).toBeVisible();
