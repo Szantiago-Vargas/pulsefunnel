@@ -28,11 +28,13 @@ interface ExportButtonsCampaign {
 interface ExportButtonsProps {
   campaigns: ExportButtonsCampaign[];
   filterSuffix?: string;
+  isAdmin: boolean;
 }
 
 export function ExportButtons({
   campaigns,
   filterSuffix = "",
+  isAdmin,
 }: ExportButtonsProps) {
   const [campaignId, setCampaignId] = useState(campaigns[0]?.id ?? "");
   const hasCampaign = campaigns.length > 0 && campaignId.length > 0;
@@ -74,7 +76,7 @@ export function ExportButtons({
                 </SelectContent>
               </Select>
             </div>
-            {hasCampaign ? (
+            {hasCampaign && isAdmin ? (
               <>
                 <Button asChild variant="outline">
                   <a href={leadsHref} download>
@@ -101,6 +103,12 @@ export function ExportButtons({
                 </Button>
               </>
             )}
+            {!isAdmin ? (
+              <p className="w-full text-xs text-muted-foreground">
+                Inicia sesión como administrador para exportar correos y
+                eventos.
+              </p>
+            ) : null}
           </div>
         )}
       </CardContent>

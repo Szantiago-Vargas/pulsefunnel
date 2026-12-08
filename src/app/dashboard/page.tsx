@@ -10,7 +10,10 @@ import {
 } from "drizzle-orm";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { BarChart3, MousePointerClick, TrendingUp, Users } from "lucide-react";
+import { ADMIN_COOKIE_NAME, verifyAdminSessionValue } from "@/lib/admin";
+import { AdminLogin } from "@/components/dashboard/AdminLogin";
 import { DemoSeedButton } from "@/components/dashboard/DemoSeedButton";
 import { ExportButtons } from "@/components/dashboard/ExportButtons";
 import type { FunnelStep } from "@/components/dashboard/FunnelChart";
@@ -95,6 +98,10 @@ export default async function DashboardPage({
   const exportFilterSuffix = exportFilterParams
     ? `&${exportFilterParams}`
     : "";
+  const cookieStore = await cookies();
+  const isAdmin = verifyAdminSessionValue(
+    cookieStore.get(ADMIN_COOKIE_NAME)?.value,
+  );
 
   const campaignRows = await db
     .select()
@@ -378,7 +385,8 @@ export default async function DashboardPage({
           </p>
         </div>
         <div className="flex flex-wrap items-start gap-3">
-          <DemoSeedButton />
+          <AdminLogin isAdmin={isAdmin} />
+          <DemoSeedButton isAdmin={isAdmin} />
           <Button asChild variant="outline">
             <Link href="/">Volver al inicio</Link>
           </Button>
@@ -427,6 +435,7 @@ export default async function DashboardPage({
           />
 
           <ExportButtons
+            isAdmin={isAdmin}
             filterSuffix={exportFilterSuffix}
             campaigns={campaignData.map((campaign) => ({
               id: campaign.id,
@@ -568,7 +577,7 @@ export default async function DashboardPage({
         </TabsContent>
 
         <TabsContent value="campanas">
-          <LazyCampaignManager initialCampaigns={campaignData} />
+          <LazyCampaignManager initialCampaigns={campaignData} isAdmin={isAdmin} />
         </TabsContent>
 
         <TabsContent value="utm">

@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db/index";
 import { campaigns, variants } from "@/db/schema";
+import { isAdminRequest } from "@/lib/admin";
 import { toCampaignData } from "@/lib/campaigns";
 import { readJsonBody } from "@/lib/http";
 import {
@@ -20,6 +21,12 @@ export async function PATCH(
   request: Request,
   context: RouteContext,
 ): Promise<NextResponse> {
+  if (!isAdminRequest(request)) {
+    return NextResponse.json(
+      { error: "Debes iniciar sesión como administrador para editar campañas." },
+      { status: 401 },
+    );
+  }
   const rawParams = await context.params;
   const paramsParsed = campaignIdParamSchema.safeParse(rawParams);
   if (!paramsParsed.success) {

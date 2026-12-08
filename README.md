@@ -30,6 +30,10 @@ statistical significance and a live event inspector.
   tracking (`landing/`).
 - `tests/e2e/` — Playwright end-to-end suite covering the full funnel.
 
+Analytics views stay public and read-only (aggregates, no emails), while
+exports, demo-data actions, and campaign mutations require the administrator
+session described above.
+
 Dashboard metrics are SQL aggregates (`COUNT` with `GROUP BY`). Date and UTM
 filters are applied inside those queries: events join the `visitors` table so
 attribution always reflects the visitor's first-touch UTM values. The same
@@ -66,6 +70,7 @@ split across variants A/B, plus a smaller paused campaign) is available at
 | ------------------------ | --------------------------------------------------------------------------- |
 | `DATABASE_URL`           | PostgreSQL connection string used by Drizzle at runtime                     |
 | `NEXT_PUBLIC_SITE_URL`   | Public origin for canonical URLs, OpenGraph metadata, and the sitemap      |
+| `ADMIN_PASSWORD`         | Shared administrator password (signed httpOnly session cookie) gating CSV exports, demo-data actions, and campaign creation/editing; gated routes fail closed with 401 when unset |
 
 ## Available scripts
 

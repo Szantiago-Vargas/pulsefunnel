@@ -27,5 +27,8 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 300_000,
+    env: {
+      ADMIN_PASSWORD: "e2e-admin-password",
+    },
   },
 });

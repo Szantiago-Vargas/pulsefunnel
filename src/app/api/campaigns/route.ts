@@ -2,6 +2,7 @@ import { asc, desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db/index";
 import { campaigns, variants } from "@/db/schema";
+import { isAdminRequest } from "@/lib/admin";
 import { toCampaignData, type CampaignData } from "@/lib/campaigns";
 import { readJsonBody } from "@/lib/http";
 import { createCampaignSchema, normalizeCreateVariants } from "@/lib/schemas";
@@ -40,6 +41,12 @@ export async function GET(): Promise<NextResponse> {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
+  if (!isAdminRequest(request)) {
+    return NextResponse.json(
+      { error: "Debes iniciar sesión como administrador para crear campañas." },
+      { status: 401 },
+    );
+  }
   const body = await readJsonBody(request);
   const parsed = createCampaignSchema.safeParse(body);
   if (!parsed.success) {

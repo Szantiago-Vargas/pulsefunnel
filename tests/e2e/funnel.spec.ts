@@ -82,6 +82,10 @@ test.describe("complete funnel", () => {
     let landingPath = "";
 
     await test.step("marketer creates and activates a campaign and builds a UTM URL", async () => {
+      const loginResponse = await page.request.post("/api/admin/login", {
+        data: { password: "e2e-admin-password" },
+      });
+      expect(loginResponse.ok()).toBe(true);
       await page.goto("/dashboard");
       await page.getByRole("tab", { name: "Campañas" }).click();
 

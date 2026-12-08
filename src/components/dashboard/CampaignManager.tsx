@@ -112,9 +112,10 @@ async function patchCampaign(
 interface CampaignCardProps {
   campaign: CampaignData;
   onUpdated: (campaign: CampaignData) => void;
+  isAdmin: boolean;
 }
 
-function CampaignCard({ campaign, onUpdated }: CampaignCardProps) {
+function CampaignCard({ campaign, onUpdated, isAdmin }: CampaignCardProps) {
   const router = useRouter();
   const [copy, setCopy] = useState<VariantCopyByKey>(() =>
     copyFromCampaign(campaign),
@@ -206,7 +207,7 @@ function CampaignCard({ campaign, onUpdated }: CampaignCardProps) {
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-full max-w-xs space-y-2">
             <Label htmlFor={`status-${campaign.id}`}>Estado</Label>
-            <Select value={campaign.status} onValueChange={handleStatusChange}>
+            <Select value={campaign.status} onValueChange={handleStatusChange} disabled={!isAdmin}>
               <SelectTrigger id={`status-${campaign.id}`}>
                 <SelectValue placeholder="Elige un estado" />
               </SelectTrigger>
@@ -289,7 +290,7 @@ function CampaignCard({ campaign, onUpdated }: CampaignCardProps) {
             </p>
           ) : null}
 
-          <Button type="submit" disabled={isSaving} variant="secondary">
+          <Button type="submit" disabled={isSaving || !isAdmin} variant="secondary">
             <Save aria-hidden="true" />
             {isSaving ? "Guardando…" : "Guardar textos"}
           </Button>
@@ -301,9 +302,13 @@ function CampaignCard({ campaign, onUpdated }: CampaignCardProps) {
 
 interface CampaignManagerProps {
   initialCampaigns: CampaignData[];
+  isAdmin: boolean;
 }
 
-export function CampaignManager({ initialCampaigns }: CampaignManagerProps) {
+export function CampaignManager({
+  initialCampaigns,
+  isAdmin,
+}: CampaignManagerProps) {
   const router = useRouter();
   const [campaigns, setCampaigns] = useState<CampaignData[]>(initialCampaigns);
   const [name, setName] = useState("");
@@ -400,6 +405,15 @@ export function CampaignManager({ initialCampaigns }: CampaignManagerProps) {
 
   return (
     <div className="space-y-6">
+      {!isAdmin ? (
+        <p
+          role="status"
+          className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          Estás viendo las campañas en modo de solo lectura. Inicia sesión como
+          administrador para crear o editar campañas.
+        </p>
+      ) : null}
       <Card>
         <CardHeader>
           <CardTitle>Crear campaña</CardTitle>
@@ -531,7 +545,7 @@ export function CampaignManager({ initialCampaigns }: CampaignManagerProps) {
               </p>
             ) : null}
 
-            <Button type="submit" disabled={isCreating} size="lg">
+            <Button type="submit" disabled={isCreating || !isAdmin} size="lg">
               {isCreating ? "Creando campaña…" : "Crear campaña"}
             </Button>
           </form>
@@ -555,6 +569,7 @@ export function CampaignManager({ initialCampaigns }: CampaignManagerProps) {
               key={campaign.id}
               campaign={campaign}
               onUpdated={updateCampaign}
+              isAdmin={isAdmin}
             />
           ))
         )}

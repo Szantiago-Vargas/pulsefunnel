@@ -8,7 +8,11 @@ import { getApiErrorMessage } from "@/lib/http";
 
 type SeedStatus = "idle" | "success" | "error";
 
-export function DemoSeedButton() {
+interface DemoSeedButtonProps {
+  isAdmin: boolean;
+}
+
+export function DemoSeedButton({ isAdmin }: DemoSeedButtonProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState<SeedStatus>("idle");
@@ -48,11 +52,16 @@ export function DemoSeedButton() {
         type="button"
         variant="secondary"
         onClick={handleSeed}
-        disabled={isLoading}
+        disabled={isLoading || !isAdmin}
       >
         <DatabaseZap aria-hidden="true" />
         {isLoading ? "Cargando datos…" : "Cargar datos de ejemplo"}
       </Button>
+      {!isAdmin ? (
+        <p className="text-xs text-muted-foreground">
+          Inicia sesión como administrador para usar esta acción.
+        </p>
+      ) : null}
       {message ? (
         <p
           role={status === "error" ? "alert" : "status"}

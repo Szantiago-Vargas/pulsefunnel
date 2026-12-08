@@ -2,6 +2,7 @@ import { and, asc, eq, gte, lte } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db/index";
 import { campaigns, events, leads, visitors } from "@/db/schema";
+import { isAdminRequest } from "@/lib/admin";
 import { buildCsv } from "@/lib/csv";
 import { sanitizeEventParams } from "@/lib/events";
 import { resolveDateRange } from "@/lib/filters";
@@ -10,6 +11,12 @@ import { exportQuerySchema } from "@/lib/schemas";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request): Promise<NextResponse> {
+  if (!isAdminRequest(request)) {
+    return NextResponse.json(
+      { error: "Debes iniciar sesión como administrador para exportar datos." },
+      { status: 401 },
+    );
+  }
   const searchParams = new URL(request.url).searchParams;
   const parsed = exportQuerySchema.safeParse(
     Object.fromEntries(searchParams.entries()),

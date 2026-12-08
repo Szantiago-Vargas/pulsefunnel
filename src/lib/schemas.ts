@@ -316,3 +316,11 @@ export const exportQuerySchema = z
   .superRefine(refineDateRange);
 
 export type ExportQuery = z.infer<typeof exportQuerySchema>;
+
+export const adminLoginSchema = z.object({
+  password: z
+    .string({ required_error: "La contraseña es obligatoria." })
+    .min(1, { message: "La contraseña es obligatoria." }),
+});
+
+export type AdminLoginInput = z.infer<typeof adminLoginSchema>;
