@@ -129,13 +129,8 @@ function buildCampaignVisitors(
   now: Date,
   random: () => number,
 ): DemoVisitorPlan[] {
-  const totalVisitors = traffic.reduce(
-    (sum, spec) => sum + spec.visitorCount,
-    0,
-  );
   const windowStart = addMinutes(now, -windowDays * 24 * 60);
   const visitors: DemoVisitorPlan[] = [];
-  let globalIndex = 0;
 
   for (const spec of traffic) {
     const order = shuffledIndices(spec.visitorCount, random);
@@ -150,18 +145,13 @@ function buildCampaignVisitors(
         leadCounter += 1;
       }
 
-      const spreadMinutes =
-        totalVisitors > 1
-          ? (globalIndex / (totalVisitors - 1)) *
-            windowDays *
-            24 *
-            60
-          : 0;
+      // Uniform random timestamps avoid the artificially even spacing of a
+      // sequential spread, while the seeded PRNG keeps the dataset stable.
+      const uniformMinutes = Math.floor(
+        random() * windowDays * 24 * 60,
+      );
       const createdAt = earlierThan(
-        addMinutes(
-          windowStart,
-          spreadMinutes + Math.floor(random() * 45),
-        ),
+        addMinutes(windowStart, uniformMinutes),
         now,
       );
       const ctaAt = hasCta
@@ -194,7 +184,6 @@ function buildCampaignVisitors(
           ? `persona-${spec.key.toLowerCase()}-${leadCounter}@example.com`
           : null,
       });
-      globalIndex += 1;
     }
   }
 
@@ -206,8 +195,8 @@ export function buildDemoData(now: Date = new Date()): DemoCampaignPlan[] {
 
   const mainVisitors = buildCampaignVisitors(
     [
-      { key: "A", visitorCount: 120, clickCount: 52, leadCount: 12 },
-      { key: "B", visitorCount: 120, clickCount: 68, leadCount: 30 },
+      { key: "A", visitorCount: 127, clickCount: 56, leadCount: 13 },
+      { key: "B", visitorCount: 113, clickCount: 71, leadCount: 31 },
     ],
     "lanzamiento-saas",
     30,
@@ -217,8 +206,8 @@ export function buildDemoData(now: Date = new Date()): DemoCampaignPlan[] {
 
   const secondaryVisitors = buildCampaignVisitors(
     [
-      { key: "A", visitorCount: 20, clickCount: 6, leadCount: 1 },
-      { key: "B", visitorCount: 20, clickCount: 8, leadCount: 3 },
+      { key: "A", visitorCount: 23, clickCount: 7, leadCount: 2 },
+      { key: "B", visitorCount: 17, clickCount: 6, leadCount: 4 },
     ],
     "webinar-julio",
     21,

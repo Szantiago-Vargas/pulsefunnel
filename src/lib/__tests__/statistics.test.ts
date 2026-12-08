@@ -208,8 +208,8 @@ describe("demo data statistical profile", () => {
     });
 
     expect(mainCampaign.visitors.length).toBe(240);
-    expect(visitorsA.length).toBe(120);
-    expect(visitorsB.length).toBe(120);
+    expect(visitorsA.length).toBe(127);
+    expect(visitorsB.length).toBe(113);
     expect(result.isSignificant).toBe(true);
     expect(result.winner).toBe("B");
     expect(result.conversionRateB).toBeGreaterThan(result.conversionRateA);

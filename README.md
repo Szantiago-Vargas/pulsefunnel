@@ -61,7 +61,7 @@ npm run dev
 
 Then open <http://localhost:3000>. The dashboard lives at
 <http://localhost:3000/dashboard>, and the seeded demo campaign (240 visitors
-split across variants A/B, plus a smaller paused campaign) is available at
+unevenly split across variants A/B, plus a smaller paused campaign) is available at
 <http://localhost:3000/c/lanzamiento-saas>.
 
 ### Environment variables

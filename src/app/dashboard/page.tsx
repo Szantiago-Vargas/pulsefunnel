@@ -25,6 +25,7 @@ import {
   LazyUtmBuilder,
 } from "@/components/dashboard/LazyPanels";
 import { SignificanceCard } from "@/components/dashboard/SignificanceCard";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -396,9 +397,14 @@ export default async function DashboardPage({
     <main className="mx-auto w-full max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight">
-            Panel de control
-          </h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-bold tracking-tight">
+              Panel de control
+            </h1>
+            {campaignData.some((campaign) => campaign.isSample) ? (
+              <Badge variant="outline">Datos de ejemplo</Badge>
+            ) : null}
+          </div>
           <p className="max-w-2xl text-muted-foreground">
             Gestiona tus campañas, genera enlaces con seguimiento UTM y
             compara el rendimiento de las variantes A y B.
