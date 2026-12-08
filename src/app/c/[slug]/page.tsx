@@ -305,23 +305,24 @@ export default async function LandingPage({
         className="mx-auto w-full max-w-4xl py-12"
       >
         <h2 id="beneficios-title" className="text-center text-2xl font-bold tracking-tight">
-          Antes de registrarte
+          Beneficios incluidos
         </h2>
         <ul className="mt-6 grid gap-4 sm:grid-cols-3">
           {[
             {
-              title: "Proceso simple",
-              description: "Solo necesitas tu correo electrónico.",
+              title: "Crea tu página en minutos",
+              description:
+                "Define el titular, el subtítulo y el botón de dos variantes sin tocar código.",
             },
             {
-              title: "Sin compromiso comercial",
+              title: "Pruebas A/B automáticas",
               description:
-                "Desde esta página de demostración no se enviará ningún mensaje.",
+                "Cada visitante ve una variante y su registro queda atribuido desde el primer contacto.",
             },
             {
-              title: "Correo solo para la demostración",
+              title: "Métricas claras",
               description:
-                "Tu correo se guarda únicamente como parte de esta demostración.",
+                "Embudo de conversión, comparación por variante y significancia estadística en el panel.",
             },
           ].map((benefit) => (
             <li
