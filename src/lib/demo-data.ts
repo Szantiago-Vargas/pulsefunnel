@@ -234,7 +234,7 @@ export function buildDemoData(now: Date = new Date()): DemoCampaignPlan[] {
           key: "B",
           headline: "Tu SaaS listo para vender desde el primer día",
           subheadline:
-            "Pruébalo gratis durante 14 días y descubre por qué cientos de equipos ya lo usan.",
+            "Pruébalo gratis durante 14 días y descubre cómo encaja en tu flujo de trabajo.",
           ctaText: "Probar gratis",
         },
       ],

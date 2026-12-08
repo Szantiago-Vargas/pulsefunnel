@@ -242,8 +242,14 @@ export default async function LandingPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }}
       />
-    <main className="mx-auto flex min-h-screen w-full max-w-6xl items-center px-4 py-12 sm:px-6 lg:px-8">
-      <div className="grid w-full gap-10 lg:grid-cols-2 lg:gap-16">
+    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 py-12 sm:px-6 lg:px-8">
+      <p
+        role="note"
+        className="mb-8 inline-flex w-fit items-center gap-2 self-center rounded-full border bg-muted px-3 py-1 text-xs font-medium text-muted-foreground lg:self-start"
+      >
+        Página de demostración: los registros no se utilizan comercialmente.
+      </p>
+      <div className="grid w-full flex-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
         <section className="flex flex-col justify-center space-y-5 text-center lg:text-left">
           <p className="text-sm font-semibold uppercase tracking-wide text-primary">
             PulseFunnel

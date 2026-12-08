@@ -89,8 +89,9 @@ export function LandingClient({ slug, ctaText }: LandingClientProps) {
       >
         <div className="space-y-2">
           <h2 className="text-lg font-semibold">Déjanos tu correo</h2>
-          <p className="text-sm text-muted-foreground">
-            Te contactaremos con los siguientes pasos. Sin spam.
+          <p id="email-privacy-hint" className="text-sm text-muted-foreground">
+            Tu correo solo se usa en esta demostración; no se enviará ningún
+            mensaje.
           </p>
         </div>
 
@@ -107,7 +108,9 @@ export function LandingClient({ slug, ctaText }: LandingClientProps) {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             aria-invalid={error ? true : undefined}
-            aria-describedby={error ? "email-error" : undefined}
+            aria-describedby={
+              error ? "email-error email-privacy-hint" : "email-privacy-hint"
+            }
           />
           {error ? (
             <p id="email-error" role="alert" className="text-sm text-destructive">
