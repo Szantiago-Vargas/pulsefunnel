@@ -1,0 +1,280 @@
+import { asc, count, desc, eq } from "drizzle-orm";
+import Link from "next/link";
+import { BarChart3, MousePointerClick, TrendingUp, Users } from "lucide-react";
+import { CampaignManager } from "@/components/dashboard/CampaignManager";
+import { FunnelChart, type FunnelStep } from "@/components/dashboard/FunnelChart";
+import { UtmBuilder } from "@/components/dashboard/UtmBuilder";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { getDb } from "@/db/index";
+import { campaigns, events, variants } from "@/db/schema";
+import { toCampaignData, type VariantKey } from "@/lib/campaigns";
+
+export const dynamic = "force-dynamic";
+
+function formatPercent(value: number): string {
+  return `${value.toFixed(2).replace(".", ",")}%`;
+}
+
+export default async function DashboardPage() {
+  const db = getDb();
+
+  const campaignRows = await db
+    .select()
+    .from(campaigns)
+    .orderBy(desc(campaigns.createdAt));
+
+  const variantRows = await db
+    .select()
+    .from(variants)
+    .orderBy(asc(variants.campaignId), asc(variants.key));
+
+  const campaignData = campaignRows.map((campaign) =>
+    toCampaignData(
+      campaign,
+      variantRows.filter((variant) => variant.campaignId === campaign.id),
+    ),
+  );
+
+  // Aggregates are computed in SQL so the dashboard never loads raw events
+  // into memory, regardless of how much traffic a campaign receives.
+  const eventAggregates = await db
+    .select({
+      campaignId: events.campaignId,
+      variantKey: events.variantKey,
+      type: events.type,
+      total: count(),
+    })
+    .from(events)
+    .groupBy(events.campaignId, events.variantKey, events.type);
+
+  const leadAggregates = await db
+    .select({
+      campaignId: events.campaignId,
+      variantKey: events.variantKey,
+      total: count(),
+    })
+    .from(events)
+    .where(eq(events.type, "form_submit"))
+    .groupBy(events.campaignId, events.variantKey);
+
+  function eventTotal(
+    campaignId: string,
+    variantKey: VariantKey,
+    type: "page_view" | "cta_click" | "form_submit",
+  ): number {
+    const row = eventAggregates.find(
+      (item) =>
+        item.campaignId === campaignId &&
+        item.variantKey === variantKey &&
+        item.type === type,
+    );
+    return row?.total ?? 0;
+  }
+
+  const variantAnalytics = campaignData.flatMap((campaign) =>
+    (["A", "B"] as VariantKey[]).map((variantKey) => {
+      const visits = eventTotal(campaign.id, variantKey, "page_view");
+      const clicks = eventTotal(campaign.id, variantKey, "cta_click");
+      const leads =
+        leadAggregates.find(
+          (item) =>
+            item.campaignId === campaign.id && item.variantKey === variantKey,
+        )?.total ?? eventTotal(campaign.id, variantKey, "form_submit");
+      return {
+        campaignId: campaign.id,
+        campaignName: campaign.name,
+        slug: campaign.slug,
+        variantKey,
+        visits,
+        clicks,
+        leads,
+        conversionRate: visits > 0 ? (leads / visits) * 100 : 0,
+      };
+    }),
+  );
+
+  const totalVisits = variantAnalytics.reduce(
+    (sum, row) => sum + row.visits,
+    0,
+  );
+  const totalClicks = variantAnalytics.reduce(
+    (sum, row) => sum + row.clicks,
+    0,
+  );
+  const totalLeads = variantAnalytics.reduce((sum, row) => sum + row.leads, 0);
+  const overallConversion =
+    totalVisits > 0 ? (totalLeads / totalVisits) * 100 : 0;
+
+  const funnelData: FunnelStep[] = [
+    { name: "Visitas", value: totalVisits },
+    { name: "Clics en el botón", value: totalClicks },
+    { name: "Registros", value: totalLeads },
+  ];
+
+  const stats = [
+    {
+      icon: Users,
+      label: "Visitas totales",
+      value: totalVisits.toLocaleString("es"),
+    },
+    {
+      icon: MousePointerClick,
+      label: "Clics en el botón",
+      value: totalClicks.toLocaleString("es"),
+    },
+    {
+      icon: BarChart3,
+      label: "Registros",
+      value: totalLeads.toLocaleString("es"),
+    },
+    {
+      icon: TrendingUp,
+      label: "Conversión global",
+      value: formatPercent(overallConversion),
+    },
+  ];
+
+  return (
+    <main className="mx-auto w-full max-w-6xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-bold tracking-tight">
+            Panel de control
+          </h1>
+          <p className="max-w-2xl text-muted-foreground">
+            Gestiona tus campañas, genera enlaces con seguimiento UTM y
+            compara el rendimiento de las variantes A y B.
+          </p>
+        </div>
+        <Button asChild variant="outline">
+          <Link href="/">Volver al inicio</Link>
+        </Button>
+      </header>
+
+      <section
+        aria-label="Resumen general"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        {stats.map((stat) => (
+          <Card key={stat.label}>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                {stat.label}
+              </CardTitle>
+              <stat.icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            </CardHeader>
+            <CardContent>
+              <p className="text-2xl font-bold">{stat.value}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </section>
+
+      <Tabs defaultValue="analitica" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="analitica">Analítica</TabsTrigger>
+          <TabsTrigger value="campanas">Campañas</TabsTrigger>
+          <TabsTrigger value="utm">Constructor UTM</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="analitica" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Embudo de conversión</CardTitle>
+              <CardDescription>
+                Visitas, clics en el botón y registros de todas las campañas.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <FunnelChart data={funnelData} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Conversión por variante</CardTitle>
+              <CardDescription>
+                Comparación entre la variante A y la B de cada campaña.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {variantAnalytics.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Aún no hay datos. Crea una campaña activa y compártela para
+                  empezar a recibir visitas.
+                </p>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Campaña</TableHead>
+                      <TableHead>Variante</TableHead>
+                      <TableHead className="text-right">Visitas</TableHead>
+                      <TableHead className="text-right">Clics</TableHead>
+                      <TableHead className="text-right">Registros</TableHead>
+                      <TableHead className="text-right">Conversión</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {variantAnalytics.map((row) => (
+                      <TableRow
+                        key={`${row.campaignId}-${row.variantKey}`}
+                      >
+                        <TableCell className="font-medium">
+                          {row.campaignName}
+                        </TableCell>
+                        <TableCell>{row.variantKey}</TableCell>
+                        <TableCell className="text-right">
+                          {row.visits.toLocaleString("es")}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {row.clicks.toLocaleString("es")}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {row.leads.toLocaleString("es")}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {formatPercent(row.conversionRate)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="campanas">
+          <CampaignManager initialCampaigns={campaignData} />
+        </TabsContent>
+
+        <TabsContent value="utm">
+          <UtmBuilder
+            campaigns={campaignData.map((campaign) => ({
+              id: campaign.id,
+              name: campaign.name,
+              slug: campaign.slug,
+            }))}
+          />
+        </TabsContent>
+      </Tabs>
+    </main>
+  );
+}
