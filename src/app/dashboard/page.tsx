@@ -2,6 +2,7 @@ import { asc, count, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { BarChart3, MousePointerClick, TrendingUp, Users } from "lucide-react";
 import { CampaignManager } from "@/components/dashboard/CampaignManager";
+import { EventInspector } from "@/components/inspector/EventInspector";
 import { DemoSeedButton } from "@/components/dashboard/DemoSeedButton";
 import { ExportButtons } from "@/components/dashboard/ExportButtons";
 import { FunnelChart, type FunnelStep } from "@/components/dashboard/FunnelChart";
@@ -27,6 +28,7 @@ import {
 import { getDb } from "@/db/index";
 import { campaigns, events, variants } from "@/db/schema";
 import { toCampaignData, type VariantKey } from "@/lib/campaigns";
+import { sanitizeEventParams, type InspectorEventData } from "@/lib/events";
 import { twoProportionZTest } from "@/lib/statistics";
 
 export const dynamic = "force-dynamic";
@@ -179,8 +181,35 @@ export default async function DashboardPage() {
     },
   ];
 
+  const recentEventRows = await db
+    .select({
+      id: events.id,
+      campaignId: events.campaignId,
+      campaignName: campaigns.name,
+      campaignSlug: campaigns.slug,
+      variantKey: events.variantKey,
+      type: events.type,
+      params: events.params,
+      createdAt: events.createdAt,
+    })
+    .from(events)
+    .innerJoin(campaigns, eq(campaigns.id, events.campaignId))
+    .orderBy(desc(events.createdAt))
+    .limit(30);
+
+  const initialEvents: InspectorEventData[] = recentEventRows.map((row) => ({
+    id: row.id,
+    campaignId: row.campaignId,
+    campaignName: row.campaignName,
+    campaignSlug: row.campaignSlug,
+    variantKey: row.variantKey,
+    type: row.type,
+    params: sanitizeEventParams(row.params),
+    createdAt: row.createdAt.toISOString(),
+  }));
+
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <h1 className="text-3xl font-bold tracking-tight">
@@ -218,6 +247,8 @@ export default async function DashboardPage() {
         ))}
       </section>
 
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0">
       <Tabs defaultValue="analitica" className="space-y-6">
         <TabsList>
           <TabsTrigger value="analitica">Analítica</TabsTrigger>
@@ -321,6 +352,16 @@ export default async function DashboardPage() {
           />
         </TabsContent>
       </Tabs>
+        </div>
+
+        <EventInspector
+          initialEvents={initialEvents}
+          campaigns={campaignData.map((campaign) => ({
+            id: campaign.id,
+            name: campaign.name,
+          }))}
+        />
+      </div>
     </main>
   );
 }
