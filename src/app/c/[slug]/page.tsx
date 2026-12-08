@@ -6,7 +6,7 @@ import { LandingClient } from "@/components/landing/LandingClient";
 import { getDb } from "@/db/index";
 import { campaigns, events, variants, visitors } from "@/db/schema";
 import { shouldRecordPageView } from "@/lib/dedup";
-import { getSiteUrl } from "@/lib/site";
+import { getSiteUrl, isIndexingAllowed } from "@/lib/site";
 import { normalizeUtmValue } from "@/lib/utm";
 
 export const dynamic = "force-dynamic";
@@ -23,8 +23,9 @@ export async function generateMetadata({
   params,
 }: LandingPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const siteUrl = getSiteUrl();
-  const canonical = `${siteUrl}/c/${slug}`;
+  // Relative canonicals resolve against metadataBase at request time, so
+  // preview deployments never leak into shared links.
+  const canonical = `/c/${slug}`;
 
   try {
     const db = getDb();
@@ -64,6 +65,14 @@ export async function generateMetadata({
         url: canonical,
         siteName: "PulseFunnel",
       },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+      },
+      robots: isIndexingAllowed()
+        ? { index: true, follow: true }
+        : { index: false, follow: false },
     };
   } catch {
     // Metadata must never break the landing response when the database is
@@ -79,6 +88,12 @@ export async function generateMetadata({
         url: canonical,
         siteName: "PulseFunnel",
       },
+      twitter: {
+        card: "summary_large_image",
+        title: "PulseFunnel",
+        description: "Página de captación de PulseFunnel.",
+      },
+      robots: { index: false, follow: false },
     };
   }
 }

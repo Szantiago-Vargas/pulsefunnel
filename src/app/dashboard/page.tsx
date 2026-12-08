@@ -48,6 +48,7 @@ import { toCampaignData, type VariantKey } from "@/lib/campaigns";
 import { sanitizeEventParams, type InspectorEventData } from "@/lib/events";
 import { buildFilterSearchParams, resolveDateRange } from "@/lib/filters";
 import { dashboardFiltersSchema } from "@/lib/schemas";
+import { isIndexingAllowed } from "@/lib/site";
 import { twoProportionZTest } from "@/lib/statistics";
 
 export const dynamic = "force-dynamic";
@@ -67,6 +68,15 @@ export const metadata: Metadata = {
     url: "/dashboard",
     siteName: "PulseFunnel",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Panel de control | PulseFunnel",
+    description:
+      "Gestiona campañas, genera enlaces con seguimiento UTM y compara el rendimiento de las variantes A y B.",
+  },
+  robots: isIndexingAllowed()
+    ? { index: true, follow: true }
+    : { index: false, follow: false },
 };
 
 function formatPercent(value: number): string {

@@ -22,6 +22,11 @@ export const metadata: Metadata = {
     url: "/",
     siteName: "PulseFunnel",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: PAGE_TITLE,
+    description: PAGE_DESCRIPTION,
+  },
 };
 
 function jsonLdString(data: unknown): string {
