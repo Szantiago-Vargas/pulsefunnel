@@ -1,4 +1,4 @@
-import { inArray } from "drizzle-orm";
+import { eq, inArray, or } from "drizzle-orm";
 import { buildDemoData, DEMO_CAMPAIGN_SLUGS } from "../lib/demo-data";
 import { getDb } from "./index";
 import { campaigns, events, leads, variants, visitors } from "./schema";
@@ -15,11 +15,17 @@ export async function seedDemoData(now: Date = new Date()): Promise<DemoSeedResu
   const db = getDb();
 
   return db.transaction(async (tx) => {
-    // Deleting by demo slug first makes re-seeding idempotent without unique
-    // constraint crashes, and cascade rules remove the previous demo rows.
+    // Deleting flagged sample campaigns first makes re-seeding idempotent
+    // without unique constraint crashes; the slug clause also cleans up demo
+    // rows created before the is_sample flag existed.
     await tx
       .delete(campaigns)
-      .where(inArray(campaigns.slug, [...DEMO_CAMPAIGN_SLUGS]));
+      .where(
+        or(
+          eq(campaigns.isSample, true),
+          inArray(campaigns.slug, [...DEMO_CAMPAIGN_SLUGS]),
+        ),
+      );
 
     let totalVisitors = 0;
     let totalLeads = 0;
@@ -32,6 +38,7 @@ export async function seedDemoData(now: Date = new Date()): Promise<DemoSeedResu
           name: plan.name,
           slug: plan.slug,
           status: plan.status,
+          isSample: true,
         })
         .returning({ id: campaigns.id });
 
@@ -155,4 +162,15 @@ export async function seedDemoData(now: Date = new Date()): Promise<DemoSeedResu
       events: totalEvents,
     };
   });
+}
+
+export async function resetDemoData(): Promise<{ campaigns: number }> {
+  const db = getDb();
+  // Only flagged sample campaigns are removed so the reset action can never
+  // delete real marketer data.
+  const deleted = await db
+    .delete(campaigns)
+    .where(eq(campaigns.isSample, true))
+    .returning({ id: campaigns.id });
+  return { campaigns: deleted.length };
 }

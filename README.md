@@ -118,6 +118,10 @@ npx playwright install chromium
 - The analytics tab compares variants A and B per campaign with a
   two-proportion z-test at 95% confidence; campaigns below 30 visits per
   variant are reported as not having enough data.
+- Demo campaigns are flagged with `is_sample` in the database and badged as
+  sample data in the dashboard; the gated reset action deletes only flagged
+  campaigns. Seeded traffic is deterministic, spread over 30 days, split
+  unevenly across sources, and uses `@example.com` emails.
 - The docked event inspector polls `GET /api/events` every 3 seconds and can
   be paused, refreshed manually, and filtered by campaign or event type.
 - CSV exports (`GET /api/export`) respect the active date and UTM filters

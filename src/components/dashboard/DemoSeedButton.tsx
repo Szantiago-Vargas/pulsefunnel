@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { DatabaseZap } from "lucide-react";
+import { DatabaseZap, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/http";
 
-type SeedStatus = "idle" | "success" | "error";
+type ActionStatus = "idle" | "success" | "error";
+type DemoAction = "seed" | "reset";
 
 interface DemoSeedButtonProps {
   isAdmin: boolean;
@@ -14,52 +15,81 @@ interface DemoSeedButtonProps {
 
 export function DemoSeedButton({ isAdmin }: DemoSeedButtonProps) {
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
-  const [status, setStatus] = useState<SeedStatus>("idle");
+  const [activeAction, setActiveAction] = useState<DemoAction | null>(null);
+  const [status, setStatus] = useState<ActionStatus>("idle");
   const [message, setMessage] = useState<string | null>(null);
 
-  async function handleSeed(): Promise<void> {
-    setIsLoading(true);
+  async function runAction(action: DemoAction): Promise<void> {
+    setActiveAction(action);
     setStatus("idle");
     setMessage(null);
+    const isReset = action === "reset";
     try {
-      const response = await fetch("/api/demo/seed", { method: "POST" });
+      const response = await fetch(
+        isReset ? "/api/demo/reset" : "/api/demo/seed",
+        { method: "POST" },
+      );
       const data: unknown = await response.json().catch(() => null);
       if (!response.ok) {
         setStatus("error");
         setMessage(
           getApiErrorMessage(
             data,
-            "No se pudieron cargar los datos de ejemplo.",
+            isReset
+              ? "No se pudieron restablecer los datos de ejemplo."
+              : "No se pudieron cargar los datos de ejemplo.",
           ),
         );
         return;
       }
       setStatus("success");
-      setMessage("Datos de ejemplo cargados correctamente.");
+      setMessage(
+        isReset
+          ? "Datos de ejemplo restablecidos correctamente."
+          : "Datos de ejemplo cargados correctamente.",
+      );
       router.refresh();
     } catch {
       setStatus("error");
-      setMessage("No se pudieron cargar los datos de ejemplo.");
+      setMessage(
+        isReset
+          ? "No se pudieron restablecer los datos de ejemplo."
+          : "No se pudieron cargar los datos de ejemplo.",
+      );
     } finally {
-      setIsLoading(false);
+      setActiveAction(null);
     }
   }
 
   return (
     <div className="space-y-1">
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={handleSeed}
-        disabled={isLoading || !isAdmin}
-      >
-        <DatabaseZap aria-hidden="true" />
-        {isLoading ? "Cargando datos…" : "Cargar datos de ejemplo"}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => void runAction("seed")}
+          disabled={activeAction !== null || !isAdmin}
+        >
+          <DatabaseZap aria-hidden="true" />
+          {activeAction === "seed"
+            ? "Cargando datos…"
+            : "Cargar datos de ejemplo"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void runAction("reset")}
+          disabled={activeAction !== null || !isAdmin}
+        >
+          <Trash2 aria-hidden="true" />
+          {activeAction === "reset"
+            ? "Restableciendo…"
+            : "Restablecer datos de ejemplo"}
+        </Button>
+      </div>
       {!isAdmin ? (
         <p className="text-xs text-muted-foreground">
-          Inicia sesión como administrador para usar esta acción.
+          Inicia sesión como administrador para usar estas acciones.
         </p>
       ) : null}
       {message ? (

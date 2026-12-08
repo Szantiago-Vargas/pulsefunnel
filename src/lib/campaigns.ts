@@ -14,6 +14,7 @@ export interface CampaignData {
   name: string;
   slug: string;
   status: CampaignStatus;
+  isSample: boolean;
   createdAt: string;
   variants: VariantData[];
 }
@@ -36,6 +37,7 @@ export function toCampaignData(
     name: campaign.name,
     slug: campaign.slug,
     status: campaign.status,
+    isSample: campaign.isSample,
     createdAt: campaign.createdAt.toISOString(),
     variants: [...campaignVariants]
       .sort((a, b) => a.key.localeCompare(b.key))

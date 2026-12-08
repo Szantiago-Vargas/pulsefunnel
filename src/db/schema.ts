@@ -1,4 +1,5 @@
 import {
+  boolean,
   index,
   jsonb,
   pgEnum,
@@ -28,6 +29,7 @@ export const campaigns = pgTable("campaigns", {
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
   status: campaignStatusEnum("status").notNull().default("draft"),
+  isSample: boolean("is_sample").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

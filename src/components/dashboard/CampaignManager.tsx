@@ -187,6 +187,10 @@ function CampaignCard({ campaign, onUpdated, isAdmin }: CampaignCardProps) {
       <CardHeader className="gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-lg">{campaign.name}</CardTitle>
+          <span className="flex items-center gap-2">
+            {campaign.isSample ? (
+              <Badge variant="outline">Datos de ejemplo</Badge>
+            ) : null}
           <Badge
             variant={
               campaign.status === "active"
@@ -198,6 +202,7 @@ function CampaignCard({ campaign, onUpdated, isAdmin }: CampaignCardProps) {
           >
             {STATUS_LABELS[campaign.status]}
           </Badge>
+          </span>
         </div>
         <CardDescription>
           Ruta pública: /c/{campaign.slug}

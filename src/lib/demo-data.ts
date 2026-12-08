@@ -35,20 +35,34 @@ export const DEMO_CAMPAIGN_SLUGS = [
   "webinar-gratuito",
 ] as const;
 
-const UTM_SOURCES = [
-  "linkedin",
-  "google",
-  "newsletter",
-  "google",
-  "linkedin",
-  "twitter",
-] as const;
+const UTM_SOURCE_WEIGHTS: Array<{ source: string; weight: number }> = [
+  { source: "linkedin", weight: 0.34 },
+  { source: "google", weight: 0.29 },
+  { source: "newsletter", weight: 0.16 },
+  { source: "twitter", weight: 0.11 },
+  { source: "direct", weight: 0.1 },
+];
+
+function pickWeightedSource(random: () => number): string {
+  // Weighted picks keep seeded traffic uneven like real campaigns instead of
+  // the flat round-robin rotation this generator used previously.
+  const draw = random();
+  let cumulative = 0;
+  for (const entry of UTM_SOURCE_WEIGHTS) {
+    cumulative += entry.weight;
+    if (draw < cumulative) {
+      return entry.source;
+    }
+  }
+  return "direct";
+}
 
 const MEDIUM_BY_SOURCE: Record<string, string> = {
   linkedin: "social",
   google: "cpc",
   newsletter: "email",
   twitter: "social",
+  direct: "organic",
 };
 
 function mulberry32(seed: number): () => number {
@@ -114,7 +128,6 @@ function buildCampaignVisitors(
   windowDays: number,
   now: Date,
   random: () => number,
-  campaignSeedOffset: number,
 ): DemoVisitorPlan[] {
   const totalVisitors = traffic.reduce(
     (sum, spec) => sum + spec.visitorCount,
@@ -163,9 +176,7 @@ function buildCampaignVisitors(
             now,
           )
         : null;
-      const utmSource =
-        UTM_SOURCES[(globalIndex + campaignSeedOffset) % UTM_SOURCES.length] ??
-        "google";
+      const utmSource = pickWeightedSource(random);
 
       visitors.push({
         visitorToken: createDeterministicUuid(random),
@@ -180,7 +191,7 @@ function buildCampaignVisitors(
         hasCta,
         hasLead,
         email: hasLead
-          ? `persona-${spec.key.toLowerCase()}-${leadCounter}@ejemplo.com`
+          ? `persona-${spec.key.toLowerCase()}-${leadCounter}@example.com`
           : null,
       });
       globalIndex += 1;
@@ -199,22 +210,20 @@ export function buildDemoData(now: Date = new Date()): DemoCampaignPlan[] {
       { key: "B", visitorCount: 120, clickCount: 68, leadCount: 30 },
     ],
     "lanzamiento-saas",
-    14,
+    30,
     now,
     random,
-    0,
   );
 
   const secondaryVisitors = buildCampaignVisitors(
     [
-      { key: "A", visitorCount: 8, clickCount: 3, leadCount: 1 },
-      { key: "B", visitorCount: 8, clickCount: 4, leadCount: 2 },
+      { key: "A", visitorCount: 20, clickCount: 6, leadCount: 1 },
+      { key: "B", visitorCount: 20, clickCount: 8, leadCount: 3 },
     ],
     "webinar-julio",
-    6,
+    21,
     now,
     random,
-    2,
   );
 
   return [
