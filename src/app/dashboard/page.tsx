@@ -11,14 +11,17 @@ import {
 import Link from "next/link";
 import type { Metadata } from "next";
 import { BarChart3, MousePointerClick, TrendingUp, Users } from "lucide-react";
-import { CampaignManager } from "@/components/dashboard/CampaignManager";
-import { EventInspector } from "@/components/inspector/EventInspector";
 import { DemoSeedButton } from "@/components/dashboard/DemoSeedButton";
 import { ExportButtons } from "@/components/dashboard/ExportButtons";
+import type { FunnelStep } from "@/components/dashboard/FunnelChart";
 import { FilterBar } from "@/components/dashboard/FilterBar";
-import { FunnelChart, type FunnelStep } from "@/components/dashboard/FunnelChart";
+import {
+  LazyCampaignManager,
+  LazyEventInspector,
+  LazyFunnelChart,
+  LazyUtmBuilder,
+} from "@/components/dashboard/LazyPanels";
 import { SignificanceCard } from "@/components/dashboard/SignificanceCard";
-import { UtmBuilder } from "@/components/dashboard/UtmBuilder";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -52,10 +55,6 @@ export const metadata: Metadata = {
     "Gestiona campañas, genera enlaces con seguimiento UTM y compara el rendimiento de las variantes A y B.",
   alternates: {
     canonical: "/dashboard",
-  },
-  robots: {
-    index: false,
-    follow: false,
   },
   openGraph: {
     title: "Panel de control | PulseFunnel",
@@ -451,7 +450,7 @@ export default async function DashboardPage({
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <FunnelChart data={funnelData} />
+              <LazyFunnelChart data={funnelData} />
             </CardContent>
           </Card>
 
@@ -569,11 +568,11 @@ export default async function DashboardPage({
         </TabsContent>
 
         <TabsContent value="campanas">
-          <CampaignManager initialCampaigns={campaignData} />
+          <LazyCampaignManager initialCampaigns={campaignData} />
         </TabsContent>
 
         <TabsContent value="utm">
-          <UtmBuilder
+          <LazyUtmBuilder
             campaigns={campaignData.map((campaign) => ({
               id: campaign.id,
               name: campaign.name,
@@ -584,7 +583,7 @@ export default async function DashboardPage({
       </Tabs>
         </div>
 
-        <EventInspector
+        <LazyEventInspector
           initialEvents={initialEvents}
           campaigns={campaignData.map((campaign) => ({
             id: campaign.id,
