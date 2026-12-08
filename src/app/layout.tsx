@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { getSiteUrl } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
   title: "PulseFunnel — Páginas de captación y pruebas A/B",
   description:
     "Crea páginas de captación, ejecuta pruebas A/B y analiza tu embudo de conversión en tiempo real.",

@@ -1,10 +1,12 @@
 import { and, desc, eq } from "drizzle-orm";
 import { cookies } from "next/headers";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LandingClient } from "@/components/landing/LandingClient";
 import { getDb } from "@/db/index";
 import { campaigns, events, variants, visitors } from "@/db/schema";
 import { shouldRecordPageView } from "@/lib/dedup";
+import { getSiteUrl } from "@/lib/site";
 import { normalizeUtmValue } from "@/lib/utm";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +17,75 @@ const UUID_PATTERN =
 interface LandingPageProps {
   params: Promise<{ slug: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export async function generateMetadata({
+  params,
+}: LandingPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const siteUrl = getSiteUrl();
+  const canonical = `${siteUrl}/c/${slug}`;
+
+  try {
+    const db = getDb();
+    const [campaign] = await db
+      .select()
+      .from(campaigns)
+      .where(eq(campaigns.slug, slug))
+      .limit(1);
+
+    if (!campaign || campaign.status !== "active") {
+      return {
+        title: "Página no encontrada | PulseFunnel",
+        robots: { index: false, follow: false },
+      };
+    }
+
+    const [variantA] = await db
+      .select()
+      .from(variants)
+      .where(
+        and(eq(variants.campaignId, campaign.id), eq(variants.key, "A")),
+      )
+      .limit(1);
+
+    const title = variantA?.headline ?? campaign.name;
+    const description =
+      variantA?.subheadline ?? "Página de captación de PulseFunnel.";
+
+    return {
+      title,
+      description,
+      alternates: { canonical },
+      openGraph: {
+        title,
+        description,
+        type: "website",
+        url: canonical,
+        siteName: "PulseFunnel",
+      },
+    };
+  } catch {
+    // Metadata must never break the landing response when the database is
+    // unreachable; the page itself will surface the proper error handling.
+    return {
+      title: "PulseFunnel",
+      description: "Página de captación de PulseFunnel.",
+      alternates: { canonical },
+      openGraph: {
+        title: "PulseFunnel",
+        description: "Página de captación de PulseFunnel.",
+        type: "website",
+        url: canonical,
+        siteName: "PulseFunnel",
+      },
+    };
+  }
+}
+
+function jsonLdString(data: unknown): string {
+  // Escaping "<" prevents headline copy from ever closing the script tag.
+  return JSON.stringify(data).replace(/</g, "\\u003c");
 }
 
 function firstSearchParam(value: string | string[] | undefined): string {
@@ -141,7 +212,21 @@ export default async function LandingPage({
     }
   }
 
+  const siteUrl = getSiteUrl();
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: variant.headline,
+    description: variant.subheadline,
+    url: `${siteUrl}/c/${campaign.slug}`,
+  };
+
   return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }}
+      />
     <main className="mx-auto flex min-h-screen w-full max-w-6xl items-center px-4 py-12 sm:px-6 lg:px-8">
       <div className="grid w-full gap-10 lg:grid-cols-2 lg:gap-16">
         <section className="flex flex-col justify-center space-y-5 text-center lg:text-left">
@@ -163,5 +248,6 @@ export default async function LandingPage({
         </section>
       </div>
     </main>
+    </>
   );
 }

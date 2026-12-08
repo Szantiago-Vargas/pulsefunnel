@@ -1,5 +1,6 @@
 import { asc, count, desc, eq } from "drizzle-orm";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { BarChart3, MousePointerClick, TrendingUp, Users } from "lucide-react";
 import { CampaignManager } from "@/components/dashboard/CampaignManager";
 import { EventInspector } from "@/components/inspector/EventInspector";
@@ -32,6 +33,27 @@ import { sanitizeEventParams, type InspectorEventData } from "@/lib/events";
 import { twoProportionZTest } from "@/lib/statistics";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Panel de control | PulseFunnel",
+  description:
+    "Gestiona campañas, genera enlaces con seguimiento UTM y compara el rendimiento de las variantes A y B.",
+  alternates: {
+    canonical: "/dashboard",
+  },
+  robots: {
+    index: false,
+    follow: false,
+  },
+  openGraph: {
+    title: "Panel de control | PulseFunnel",
+    description:
+      "Gestiona campañas, genera enlaces con seguimiento UTM y compara el rendimiento de las variantes A y B.",
+    type: "website",
+    url: "/dashboard",
+    siteName: "PulseFunnel",
+  },
+};
 
 function formatPercent(value: number): string {
   return `${value.toFixed(2).replace(".", ",")}%`;

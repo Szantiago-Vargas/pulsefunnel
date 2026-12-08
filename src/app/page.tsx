@@ -1,7 +1,33 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { BarChart3, Link2, MousePointerClick, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getSiteUrl } from "@/lib/site";
+
+const PAGE_TITLE = "PulseFunnel — Páginas de captación y pruebas A/B";
+const PAGE_DESCRIPTION =
+  "Crea páginas de captación, ejecuta pruebas A/B y analiza tu embudo de conversión en tiempo real.";
+
+export const metadata: Metadata = {
+  title: PAGE_TITLE,
+  description: PAGE_DESCRIPTION,
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    title: PAGE_TITLE,
+    description: PAGE_DESCRIPTION,
+    type: "website",
+    url: "/",
+    siteName: "PulseFunnel",
+  },
+};
+
+function jsonLdString(data: unknown): string {
+  // Escaping "<" prevents campaign copy from ever closing the script tag.
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
 
 const features = [
   {
@@ -31,7 +57,37 @@ const features = [
 ];
 
 export default function HomePage() {
+  const siteUrl = getSiteUrl();
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: PAGE_TITLE,
+      description: PAGE_DESCRIPTION,
+      url: `${siteUrl}/`,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: "PulseFunnel",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      description: PAGE_DESCRIPTION,
+      url: `${siteUrl}/`,
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+      },
+    },
+  ];
+
   return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }}
+      />
     <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 py-10 sm:px-6 lg:px-8">
       <header className="flex items-center justify-between gap-4">
         <p className="text-lg font-bold tracking-tight">PulseFunnel</p>
@@ -79,5 +135,6 @@ export default function HomePage() {
         PulseFunnel — Captación, pruebas A/B y analítica de conversión.
       </footer>
     </main>
+    </>
   );
 }
