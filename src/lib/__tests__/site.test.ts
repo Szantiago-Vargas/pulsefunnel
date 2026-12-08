@@ -18,8 +18,39 @@ describe("getSiteUrl", () => {
 
   it("falls back to localhost when no origin is configured", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
 
     expect(getSiteUrl()).toBe("http://localhost:3000");
+  });
+
+  it("trims whitespace and strips trailing slashes", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "  https://example.com///  ");
+
+    expect(getSiteUrl()).toBe("https://example.com");
+  });
+
+  it("falls back to the Vercel production URL when unset", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "pulsefunnell.vercel.app");
+
+    expect(getSiteUrl()).toBe("https://pulsefunnell.vercel.app");
+  });
+
+  it("falls back to the Vercel production URL when the public URL is invalid", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "no-es-una-url-final");
+    vi.stubEnv(
+      "VERCEL_PROJECT_PRODUCTION_URL",
+      "https://pulsefunnell.vercel.app/",
+    );
+
+    expect(getSiteUrl()).toBe("https://pulsefunnell.vercel.app");
+  });
+
+  it("prefers NEXT_PUBLIC_SITE_URL over the Vercel production URL", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://example.com");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "pulsefunnell.vercel.app");
+
+    expect(getSiteUrl()).toBe("https://example.com");
   });
 });
 
@@ -32,14 +63,23 @@ describe("getMetadataBase", () => {
 
   it("stays undefined when unconfigured so Next infers the deployment origin", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
 
     expect(getMetadataBase()).toBeUndefined();
   });
 
   it("ignores invalid origins", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "no-es-una-url-final");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
 
     expect(getMetadataBase()).toBeUndefined();
+  });
+
+  it("uses the Vercel production URL as metadataBase fallback", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "pulsefunnell.vercel.app");
+
+    expect(getMetadataBase()?.origin).toBe("https://pulsefunnell.vercel.app");
   });
 
   it("accepts a bare production host and assumes https", () => {

@@ -23,29 +23,35 @@ function normalizeConfiguredSiteUrl(raw: string): string | null {
   }
 }
 
-export function getSiteUrl(): string {
-  // Canonical, OpenGraph, and sitemap URLs must be absolute, so the deployed
-  // origin is configurable while localhost keeps local builds working.
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (configured) {
-    const normalized = normalizeConfiguredSiteUrl(configured);
+function resolveConfiguredOrigin(): string | null {
+  const publicUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (publicUrl) {
+    const normalized = normalizeConfiguredSiteUrl(publicUrl);
     if (normalized) {
       return normalized;
     }
   }
-  return "http://localhost:3000";
+
+  // Vercel injects the production domain at runtime and build time, so it is
+  // a reliable fallback when the optional NEXT_PUBLIC_SITE_URL is unset or
+  // malformed instead of guessing the preview deployment host.
+  const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelUrl) {
+    return normalizeConfiguredSiteUrl(vercelUrl);
+  }
+
+  return null;
+}
+
+export function getSiteUrl(): string {
+  // Canonical, OpenGraph, and sitemap URLs must be absolute, so the deployed
+  // origin is configurable while localhost keeps local builds working.
+  return resolveConfiguredOrigin() ?? "http://localhost:3000";
 }
 
 export function getMetadataBase(): URL | undefined {
-  // Leaving metadataBase unset lets Next.js infer the deployment origin from
-  // the request, which avoids stale localhost or preview-domain canonicals
-  // when NEXT_PUBLIC_SITE_URL is not configured.
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (!configured) {
-    return undefined;
-  }
-  const normalized = normalizeConfiguredSiteUrl(configured);
-  return normalized ? new URL(normalized) : undefined;
+  const resolved = resolveConfiguredOrigin();
+  return resolved ? new URL(resolved) : undefined;
 }
 
 export function isIndexingAllowed(): boolean {
