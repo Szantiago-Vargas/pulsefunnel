@@ -32,9 +32,25 @@ export function resolveDateRange(
   return { from: null, to: null };
 }
 
+export type SampleFilter = DashboardFilters["sample"];
+
+export function resolveSampleFilter(
+  explicit: SampleFilter | undefined,
+  hasSampleCampaigns: boolean,
+): SampleFilter {
+  // The public demo defaults to seeded visitors so its significance numbers
+  // stay stable while real traffic arrives; deployments without sample
+  // campaigns keep the neutral "all" default instead of an empty view.
+  if (explicit !== undefined) {
+    return explicit;
+  }
+  return hasSampleCampaigns ? "sample" : "all";
+}
+
 export function hasActiveFilters(filters: DashboardFilters): boolean {
   return (
     filters.preset !== "all" ||
+    filters.sample !== "all" ||
     filters.from !== undefined ||
     filters.to !== undefined ||
     filters.utm_source !== undefined ||
@@ -55,6 +71,9 @@ export function buildFilterSearchParams(
   }
   if (filters.to) {
     params.set("to", filters.to);
+  }
+  if (filters.sample !== "all") {
+    params.set("sample", filters.sample);
   }
   if (filters.utm_source) {
     params.set("utm_source", filters.utm_source);

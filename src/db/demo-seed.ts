@@ -63,6 +63,7 @@ export async function seedDemoData(now: Date = new Date()): Promise<DemoSeedResu
             visitorToken: visitor.visitorToken,
             campaignId: campaign.id,
             variantKey: visitor.variantKey,
+            isSample: true,
             utmSource: visitor.utmSource,
             utmMedium: visitor.utmMedium,
             utmCampaign: visitor.utmCampaign,

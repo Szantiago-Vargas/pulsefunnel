@@ -48,7 +48,11 @@ import { campaigns, events, variants, visitors } from "@/db/schema";
 import { toCampaignData, type VariantKey } from "@/lib/campaigns";
 import { sanitizeEventParams, type InspectorEventData } from "@/lib/events";
 import { formatPercentEs } from "@/lib/format";
-import { buildFilterSearchParams, resolveDateRange } from "@/lib/filters";
+import {
+  buildFilterSearchParams,
+  resolveDateRange,
+  resolveSampleFilter,
+} from "@/lib/filters";
 import { dashboardFiltersSchema } from "@/lib/schemas";
 import { isIndexingAllowed } from "@/lib/site";
 import { twoProportionZTest } from "@/lib/statistics";
@@ -111,14 +115,9 @@ export default async function DashboardPage({
     }
   }
   const parsedFilters = dashboardFiltersSchema.safeParse(filterInput);
-  const filters = parsedFilters.success
+  const parsedFilterValues = parsedFilters.success
     ? parsedFilters.data
     : dashboardFiltersSchema.parse({});
-  const dateRange = resolveDateRange(filters);
-  const exportFilterParams = buildFilterSearchParams(filters).toString();
-  const exportFilterSuffix = exportFilterParams
-    ? `&${exportFilterParams}`
-    : "";
   const cookieStore = await cookies();
   const isAdmin = verifyAdminSessionValue(
     cookieStore.get(ADMIN_COOKIE_NAME)?.value,
@@ -128,6 +127,19 @@ export default async function DashboardPage({
     .select()
     .from(campaigns)
     .orderBy(desc(campaigns.createdAt));
+
+  const filters = {
+    ...parsedFilterValues,
+    sample: resolveSampleFilter(
+      "sample" in filterInput ? parsedFilterValues.sample : undefined,
+      campaignRows.some((campaign) => campaign.isSample),
+    ),
+  };
+  const dateRange = resolveDateRange(filters);
+  const exportFilterParams = buildFilterSearchParams(filters).toString();
+  const exportFilterSuffix = exportFilterParams
+    ? `&${exportFilterParams}`
+    : "";
 
   const variantRows = await db
     .select()
@@ -172,6 +184,11 @@ export default async function DashboardPage({
   // Events carry no UTM columns, so attribution filters join the visitor's
   // first-touch values inside SQL instead of filtering rows in memory.
   const eventFilterConditions = and(
+    filters.sample === "sample"
+      ? eq(visitors.isSample, true)
+      : filters.sample === "real"
+        ? eq(visitors.isSample, false)
+        : undefined,
     dateRange.from ? gte(events.createdAt, dateRange.from) : undefined,
     dateRange.to ? lte(events.createdAt, dateRange.to) : undefined,
     filters.utm_source
@@ -451,6 +468,7 @@ export default async function DashboardPage({
           <FilterBar
             initialValues={{
               preset: filters.preset,
+              sample: filters.sample,
               from: filters.from ?? "",
               to: filters.to ?? "",
               utmSource: filters.utm_source ?? "",

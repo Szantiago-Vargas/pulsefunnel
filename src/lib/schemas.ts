@@ -274,6 +274,11 @@ const dashboardFilterFields = {
     .default("all"),
   from: optionalDateFilterSchema.optional(),
   to: optionalDateFilterSchema.optional(),
+  sample: z
+    .enum(["sample", "real", "all"], {
+      message: "El tipo de datos no es válido.",
+    })
+    .default("all"),
   utm_source: optionalUtmFilterSchema.optional(),
   utm_medium: optionalUtmFilterSchema.optional(),
   utm_campaign: optionalUtmFilterSchema.optional(),

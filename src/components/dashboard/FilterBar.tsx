@@ -18,6 +18,7 @@ import type { DashboardFilters } from "@/lib/schemas";
 
 export interface FilterBarInitialValues {
   preset: DashboardFilters["preset"];
+  sample: DashboardFilters["sample"];
   from: string;
   to: string;
   utmSource: string;
@@ -79,6 +80,7 @@ function UtmOptionsSelect({
 
 export function FilterBar({ initialValues, options }: FilterBarProps) {
   const [preset, setPreset] = useState(initialValues.preset);
+  const [sample, setSample] = useState(initialValues.sample);
   const [from, setFrom] = useState(initialValues.from);
   const [to, setTo] = useState(initialValues.to);
   const [utmSource, setUtmSource] = useState(initialValues.utmSource);
@@ -89,6 +91,7 @@ export function FilterBar({ initialValues, options }: FilterBarProps) {
 
   const hasActive =
     preset !== "all" ||
+    sample !== "all" ||
     from.length > 0 ||
     to.length > 0 ||
     utmSource.length > 0 ||
@@ -159,6 +162,22 @@ export function FilterBar({ initialValues, options }: FilterBarProps) {
                 <option value="7d">Últimos 7 días</option>
                 <option value="30d">Últimos 30 días</option>
                 <option value="custom">Personalizado</option>
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="filter-sample">Datos</Label>
+              <select
+                id="filter-sample"
+                name="sample"
+                className={SELECT_CLASS}
+                value={sample}
+                onChange={(event: ChangeEvent<HTMLSelectElement>) =>
+                  setSample(event.target.value as DashboardFilters["sample"])
+                }
+              >
+                <option value="sample">Datos de ejemplo</option>
+                <option value="real">Datos reales</option>
+                <option value="all">Todos</option>
               </select>
             </div>
             <div className="space-y-2">

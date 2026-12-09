@@ -219,6 +219,7 @@ test.describe("complete funnel", () => {
         page.getByText("Embudo de conversión", { exact: true }),
       ).toBeVisible();
 
+      await page.getByLabel("Datos", { exact: true }).selectOption("all");
       await page
         .getByLabel("Origen (utm_source)", { exact: true })
         .selectOption("linkedin");

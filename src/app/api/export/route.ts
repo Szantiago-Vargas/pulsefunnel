@@ -63,9 +63,15 @@ export async function GET(request: Request): Promise<NextResponse> {
           utmCampaign: leads.utmCampaign,
         })
         .from(leads)
+        .innerJoin(visitors, eq(visitors.id, leads.visitorId))
         .where(
           and(
             eq(leads.campaignId, campaignId),
+            parsed.data.sample === "sample"
+              ? eq(visitors.isSample, true)
+              : parsed.data.sample === "real"
+                ? eq(visitors.isSample, false)
+                : undefined,
             dateRange.from
               ? gte(leads.createdAt, dateRange.from)
               : undefined,
@@ -114,6 +120,11 @@ export async function GET(request: Request): Promise<NextResponse> {
         .where(
           and(
             eq(events.campaignId, campaignId),
+            parsed.data.sample === "sample"
+              ? eq(visitors.isSample, true)
+              : parsed.data.sample === "real"
+                ? eq(visitors.isSample, false)
+                : undefined,
             dateRange.from
               ? gte(events.createdAt, dateRange.from)
               : undefined,

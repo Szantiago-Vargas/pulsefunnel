@@ -61,6 +61,7 @@ export const visitors = pgTable(
       .notNull()
       .references(() => campaigns.id, { onDelete: "cascade" }),
     variantKey: variantKeyEnum("variant_key").notNull(),
+    isSample: boolean("is_sample").notNull().default(false),
     utmSource: text("utm_source"),
     utmMedium: text("utm_medium"),
     utmCampaign: text("utm_campaign"),
