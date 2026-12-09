@@ -6,7 +6,10 @@ import {
   eq,
   gte,
   isNotNull,
+  isNull,
   lte,
+  or,
+  sql,
 } from "drizzle-orm";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -191,12 +194,22 @@ export default async function DashboardPage({
         : undefined,
     dateRange.from ? gte(events.createdAt, dateRange.from) : undefined,
     dateRange.to ? lte(events.createdAt, dateRange.to) : undefined,
-    filters.utm_source
-      ? eq(visitors.utmSource, filters.utm_source)
-      : undefined,
-    filters.utm_medium
-      ? eq(visitors.utmMedium, filters.utm_medium)
-      : undefined,
+    filters.utm_source === "(direct)"
+      ? or(
+          isNull(visitors.utmSource),
+          eq(visitors.utmSource, "(direct)"),
+        )
+      : filters.utm_source
+        ? eq(visitors.utmSource, filters.utm_source)
+        : undefined,
+    filters.utm_medium === "(none)"
+      ? or(
+          isNull(visitors.utmMedium),
+          eq(visitors.utmMedium, "(none)"),
+        )
+      : filters.utm_medium
+        ? eq(visitors.utmMedium, filters.utm_medium)
+        : undefined,
     filters.utm_campaign
       ? eq(visitors.utmCampaign, filters.utm_campaign)
       : undefined,
@@ -263,10 +276,12 @@ export default async function DashboardPage({
     }),
   );
 
+  // Missing attribution is grouped under the standard analytics placeholders
+  // so no-UTM visitors merge with literal (direct)/(none) sample rows.
   const utmBreakdownRows = await db
     .select({
-      utmSource: visitors.utmSource,
-      utmMedium: visitors.utmMedium,
+      utmSource: sql<string>`coalesce(${visitors.utmSource}, '(direct)')`,
+      utmMedium: sql<string>`coalesce(${visitors.utmMedium}, '(none)')`,
       utmCampaign: visitors.utmCampaign,
       type: events.type,
       total: count(),
@@ -275,8 +290,8 @@ export default async function DashboardPage({
     .innerJoin(visitors, eq(visitors.id, events.visitorId))
     .where(eventFilterConditions)
     .groupBy(
-      visitors.utmSource,
-      visitors.utmMedium,
+      sql`coalesce(${visitors.utmSource}, '(direct)')`,
+      sql`coalesce(${visitors.utmMedium}, '(none)')`,
       visitors.utmCampaign,
       events.type,
     )
@@ -611,8 +626,8 @@ export default async function DashboardPage({
                           row.utmCampaign,
                         ])}
                       >
-                        <TableCell>{row.utmSource ?? "Sin valor"}</TableCell>
-                        <TableCell>{row.utmMedium ?? "Sin valor"}</TableCell>
+                        <TableCell>{row.utmSource ?? "(direct)"}</TableCell>
+                        <TableCell>{row.utmMedium ?? "(none)"}</TableCell>
                         <TableCell>{row.utmCampaign ?? "Sin valor"}</TableCell>
                         <TableCell className="text-right">
                           {row.visits.toLocaleString("es")}

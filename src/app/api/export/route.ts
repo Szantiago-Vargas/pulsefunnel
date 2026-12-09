@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lte, or } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db/index";
 import { campaigns, events, leads, visitors } from "@/db/schema";
@@ -76,12 +76,22 @@ export async function GET(request: Request): Promise<NextResponse> {
               ? gte(leads.createdAt, dateRange.from)
               : undefined,
             dateRange.to ? lte(leads.createdAt, dateRange.to) : undefined,
-            parsed.data.utm_source
-              ? eq(leads.utmSource, parsed.data.utm_source)
-              : undefined,
-            parsed.data.utm_medium
-              ? eq(leads.utmMedium, parsed.data.utm_medium)
-              : undefined,
+            parsed.data.utm_source === "(direct)"
+              ? or(
+                  isNull(leads.utmSource),
+                  eq(leads.utmSource, "(direct)"),
+                )
+              : parsed.data.utm_source
+                ? eq(leads.utmSource, parsed.data.utm_source)
+                : undefined,
+            parsed.data.utm_medium === "(none)"
+              ? or(
+                  isNull(leads.utmMedium),
+                  eq(leads.utmMedium, "(none)"),
+                )
+              : parsed.data.utm_medium
+                ? eq(leads.utmMedium, parsed.data.utm_medium)
+                : undefined,
             parsed.data.utm_campaign
               ? eq(leads.utmCampaign, parsed.data.utm_campaign)
               : undefined,
@@ -129,12 +139,22 @@ export async function GET(request: Request): Promise<NextResponse> {
               ? gte(events.createdAt, dateRange.from)
               : undefined,
             dateRange.to ? lte(events.createdAt, dateRange.to) : undefined,
-            parsed.data.utm_source
-              ? eq(visitors.utmSource, parsed.data.utm_source)
-              : undefined,
-            parsed.data.utm_medium
-              ? eq(visitors.utmMedium, parsed.data.utm_medium)
-              : undefined,
+            parsed.data.utm_source === "(direct)"
+              ? or(
+                  isNull(visitors.utmSource),
+                  eq(visitors.utmSource, "(direct)"),
+                )
+              : parsed.data.utm_source
+                ? eq(visitors.utmSource, parsed.data.utm_source)
+                : undefined,
+            parsed.data.utm_medium === "(none)"
+              ? or(
+                  isNull(visitors.utmMedium),
+                  eq(visitors.utmMedium, "(none)"),
+                )
+              : parsed.data.utm_medium
+                ? eq(visitors.utmMedium, parsed.data.utm_medium)
+                : undefined,
             parsed.data.utm_campaign
               ? eq(visitors.utmCampaign, parsed.data.utm_campaign)
               : undefined,
